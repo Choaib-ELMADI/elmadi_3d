@@ -1,4 +1,4 @@
-const CACHE_NAME = "elmadi-3d-v19";
+const CACHE_NAME = "elmadi-3d-v21";
 const ASSETS = [
 	"./",
 	"./index.html",
@@ -29,11 +29,22 @@ self.addEventListener("activate", (event) => {
 	self.clients.claim();
 });
 
+// Newest version first; the saved copy is only used when offline
 self.addEventListener("fetch", (event) => {
-	if (event.request.method !== "GET") return;
+	const { request } = event;
+	if (request.method !== "GET") return;
+	if (new URL(request.url).origin !== self.location.origin) return;
 	event.respondWith(
-		caches
-			.match(event.request)
-			.then((cached) => cached || fetch(event.request)),
+		fetch(request, { cache: "no-cache" })
+			.then((response) => {
+				if (response.ok) {
+					const copy = response.clone();
+					event.waitUntil(
+						caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)),
+					);
+				}
+				return response;
+			})
+			.catch(async () => (await caches.match(request)) || Response.error()),
 	);
 });

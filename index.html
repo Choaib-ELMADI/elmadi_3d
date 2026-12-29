@@ -75,11 +75,11 @@
 				background: #334155;
 			}
 			main {
-				max-width: 1200px;
+				max-width: 1600px;
 				margin: 18px auto;
 				padding: 0 14px;
 				display: grid;
-				grid-template-columns: 340px 1fr;
+				grid-template-columns: 380px minmax(0, 1fr);
 				gap: 16px;
 			}
 			@media (max-width: 900px) {
@@ -111,9 +111,11 @@
 			}
 			label {
 				display: block;
-				font-size: 12px;
-				color: var(--muted);
-				margin-bottom: 4px;
+				font-size: 14px;
+				font-weight: 600;
+				line-height: 1.3;
+				color: #334155;
+				margin-bottom: 5px;
 			}
 			input,
 			select {
@@ -137,11 +139,12 @@
 			}
 			canvas {
 				width: 100%;
-				height: 340px;
+				height: clamp(360px, 68vh, 720px);
 				border: 1px solid var(--border);
 				border-radius: 10px;
 				background: #f8fafc;
 				display: block;
+				object-fit: contain;
 			}
 			table {
 				width: 100%;
@@ -159,18 +162,72 @@
 			th {
 				background: #f1f5f9;
 			}
-			/* 4 rows per unit: shade every other unit */
-			#cutBody tr:nth-child(8n + 5),
-			#cutBody tr:nth-child(8n + 6),
-			#cutBody tr:nth-child(8n + 7),
-			#cutBody tr:nth-child(8n) {
+			/* shade every other unit */
+			#cutBody tr.alt {
 				background: #f7f7f8;
 				-webkit-print-color-adjust: exact;
 				print-color-adjust: exact;
 			}
+			.row.two {
+				grid-template-columns: repeat(2, 1fr);
+			}
+			.viewer {
+				position: relative;
+			}
+			#openBtn {
+				position: absolute;
+				top: 10px;
+				right: 10px; /* top right in both languages */
+			}
+			.placeholder {
+				grid-column: 1 / -1;
+				margin: 0;
+				padding: 32px 16px;
+				border: 2px dashed var(--border);
+				border-radius: 10px;
+				background: #f8fafc;
+				color: var(--muted);
+				font-size: 14px;
+				text-align: center;
+			}
+			.swatch {
+				flex: none;
+				width: 18px;
+				height: 18px;
+				border: 1px solid #64748b;
+				border-radius: 4px;
+			}
+			.error {
+				color: #b91c1c;
+				font-size: 13px;
+				margin: 8px 0 0;
+			}
+			.error:empty {
+				display: none;
+			}
+			#layouts {
+				display: grid;
+				grid-template-columns: repeat(auto-fill, minmax(min(100%, 500px), 1fr));
+				gap: 20px;
+			}
+			#layouts figure {
+				margin: 0;
+				break-inside: avoid;
+				-webkit-print-color-adjust: exact;
+				print-color-adjust: exact;
+			}
+			#layouts figcaption {
+				font-size: 15px;
+				font-weight: 600;
+				margin-bottom: 6px;
+			}
+			#layouts svg {
+				display: block;
+				width: 100%;
+			}
 			.stats {
 				display: grid;
-				grid-template-columns: repeat(3, 1fr);
+				grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
 				gap: 10px;
 				margin-top: 12px;
 			}
@@ -189,18 +246,53 @@
 			}
 			.unit-item {
 				display: flex;
-				justify-content: space-between;
 				align-items: center;
-				padding: 8px;
-				border: 1px solid #e2e8f0;
+				gap: 12px;
+				padding: 12px;
+				border: 1px solid var(--border);
+				border-radius: 10px;
+				background: #f8fafc;
+				margin-bottom: 8px;
+			}
+			.unit-num {
+				flex: none;
+				min-width: 34px;
+				height: 34px;
+				padding: 0 6px;
 				border-radius: 8px;
-				margin-bottom: 6px;
-				font-size: 13px;
+				background: var(--bg);
+				color: #fff;
+				font-size: 15px;
+				font-weight: 700;
+				line-height: 34px;
+				text-align: center;
+			}
+			.unit-info {
+				flex: 1;
+				min-width: 0;
+				font-size: 14px;
+				line-height: 1.5;
+				color: #334155;
+			}
+			.unit-head {
+				font-size: 16px;
+				font-weight: 700;
+				color: var(--text);
+			}
+			.unit-doors {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+				margin-top: 4px;
 			}
 			.del {
+				flex: none;
+				width: 34px;
+				height: 34px;
+				padding: 0;
 				background: #dc2626;
-				padding: 4px 8px;
-				font-size: 12px;
+				font-size: 18px;
+				line-height: 1;
 			}
 			@media print {
 				header,
@@ -209,6 +301,12 @@
 				}
 				main {
 					grid-template-columns: 1fr;
+				}
+				canvas {
+					height: 340px;
+				}
+				#layouts {
+					grid-template-columns: repeat(2, 1fr);
 				}
 			}
 		</style>
@@ -272,40 +370,88 @@
 				</div>
 				<div class="row">
 					<div>
-						<label id="lblThick">سُمك MDF (مم)</label
-						><input
-							id="thick"
-							aria-labelledby="lblThick"
-							type="number"
-							value="18"
-							min="12"
-							max="25"
-						/>
-					</div>
-					<div>
-						<label id="lblPrice">سعر اللوح (درهم)</label
-						><input
-							id="sheetPrice"
-							aria-labelledby="lblPrice"
-							type="number"
-							value="450"
-							min="50"
-						/>
-					</div>
-					<div>
-						<label id="lblColor">اللون</label>
-						<select id="color" aria-labelledby="lblColor">
-							<option value="#d97706" id="colWood">خشب طبيعي</option>
-							<option value="#f8fafc" id="colWhite">أبيض</option>
-							<option value="#64748b" id="colGray">رمادي</option>
-							<option value="#1e293b" id="colBlack">أسود</option>
+						<label id="lblDoors">الأبواب</label>
+						<select id="doors" aria-labelledby="lblDoors">
+							<option>0</option>
+							<option selected>1</option>
+							<option>2</option>
 						</select>
+					</div>
+					<div>
+						<label id="lblDrawers">الأدراج</label>
+						<input id="drawers" aria-labelledby="lblDrawers" type="number" value="0" min="0" max="8" />
+					</div>
+					<div>
+						<label id="lblShelves">الرفوف</label>
+						<input id="shelves" aria-labelledby="lblShelves" type="number" value="1" min="0" max="10" />
+					</div>
+				</div>
+				<label id="lblOpening">طريقة فتح الأبواب</label>
+				<select id="opening" aria-labelledby="lblOpening" style="margin-bottom: 10px"></select>
+				<div class="row two">
+					<div>
+						<label id="lblColor">لون الوحدة</label>
+						<select id="color" aria-labelledby="lblColor"></select>
+					</div>
+					<div>
+						<label id="lblDoorColor">لون الأبواب والأدراج</label>
+						<select id="doorColor" aria-labelledby="lblDoorColor"></select>
 					</div>
 				</div>
 				<button style="width: 100%" onclick="addUnit()" id="addBtn">
 					+ إضافة الوحدة
 				</button>
+				<p id="formError" class="error" role="alert"></p>
 				<div id="unitsList" style="margin-top: 12px"></div>
+
+				<h3 id="setTitle">المواد والأسعار</h3>
+				<label id="lblAssembly">طريقة التجميع</label>
+				<select id="assembly" aria-labelledby="lblAssembly" style="margin-bottom: 10px">
+					<option value="inside" id="optInside">العلوي/السفلي بين الجوانب</option>
+					<option value="over" id="optOver">الجوانب بين العلوي والسفلي</option>
+				</select>
+				<div class="row two">
+					<div>
+						<label id="lblThick">سُمك MDF (مم)</label>
+						<input id="thick" aria-labelledby="lblThick" type="number" min="12" max="25" />
+					</div>
+					<div>
+						<label id="lblKerf">سُمك المنشار (مم)</label>
+						<input id="kerf" aria-labelledby="lblKerf" type="number" min="0" max="10" />
+					</div>
+					<div>
+						<label id="lblPrice">سعر اللوح (درهم)</label>
+						<input id="sheetPrice" aria-labelledby="lblPrice" type="number" min="0" />
+					</div>
+					<div>
+						<label id="lblBackPrice">لوح 3 مم (درهم)</label>
+						<input id="backPrice" aria-labelledby="lblBackPrice" type="number" min="0" />
+					</div>
+					<div>
+						<label id="lblEdge">شريط الحافة (درهم/م)</label>
+						<input id="edgePrice" aria-labelledby="lblEdge" type="number" min="0" />
+					</div>
+					<div>
+						<label id="lblHinge">المفصلة (درهم)</label>
+						<input id="hingePrice" aria-labelledby="lblHinge" type="number" min="0" />
+					</div>
+					<div>
+						<label id="lblSlide">زوج السكك (درهم)</label>
+						<input id="slidePrice" aria-labelledby="lblSlide" type="number" min="0" />
+					</div>
+					<div>
+						<label id="lblHandle">المقبض (درهم)</label>
+						<input id="handlePrice" aria-labelledby="lblHandle" type="number" min="0" />
+					</div>
+					<div>
+						<label id="lblStay">زوج أذرع الرفع (درهم)</label>
+						<input id="stayPrice" aria-labelledby="lblStay" type="number" min="0" />
+					</div>
+					<div>
+						<label id="lblSliding">طقم باب منزلق (درهم)</label>
+						<input id="slidingPrice" aria-labelledby="lblSliding" type="number" min="0" />
+					</div>
+				</div>
 			</section>
 
 			<section class="box">
@@ -315,7 +461,10 @@
 					</button>
 					<button id="tab3d" onclick="setMode('3d')">معاينة 3D</button>
 				</div>
-				<canvas id="view" width="900" height="360"></canvas>
+				<div class="viewer">
+					<canvas id="view" width="900" height="360"></canvas>
+					<button id="openBtn" class="secondary no-print" onclick="toggleDoors()" hidden></button>
+				</div>
 
 				<div class="stats">
 					<div class="stat">
@@ -323,8 +472,12 @@
 						><strong id="areaVal"></strong>
 					</div>
 					<div class="stat">
-						<span id="stSheets">ألواح (280×207)</span
+						<span id="stSheets">ألواح MDF</span
 						><strong id="sheetsVal">0</strong>
+					</div>
+					<div class="stat">
+						<span id="stBack">ألواح 3 مم (الظهر)</span
+						><strong id="backVal">0</strong>
 					</div>
 					<div class="stat">
 						<span id="stCost">التكلفة التقديرية</span
@@ -333,7 +486,8 @@
 				</div>
 
 				<h3 style="margin-top: 16px" id="cutTitle">قائمة التقطيع</h3>
-				<table>
+				<p id="noCut" class="placeholder" hidden></p>
+				<table id="cutTable">
 					<thead>
 						<tr>
 							<th id="thUnit">الوحدة</th>
@@ -344,6 +498,23 @@
 					</thead>
 					<tbody id="cutBody"></tbody>
 				</table>
+				<p id="oversize" class="error" role="alert"></p>
+
+				<h3 id="layoutTitle">مخطط تقطيع الألواح (280×207 سم)</h3>
+				<div id="layouts"></div>
+
+				<h3 id="costTitle">تفاصيل التكلفة</h3>
+				<table>
+					<thead>
+						<tr>
+							<th id="thItem">العنصر</th>
+							<th id="thCostQty">العدد</th>
+							<th id="thUnitPrice">سعر الوحدة</th>
+							<th id="thTotal">المجموع</th>
+						</tr>
+					</thead>
+					<tbody id="costBody"></tbody>
+				</table>
 			</section>
 		</main>
 
@@ -351,7 +522,11 @@
 			const STORAGE_KEY = "elmadi_3d_kitchen_v1";
 			const LANG_KEY = "elmadi_3d_lang";
 			let lang = localStorage.getItem(LANG_KEY) === "fr" ? "fr" : "ar";
-			let mode = "2d";
+			// Last view used: 2D or 3D, and whether the doors are open
+			const VIEW_KEY = "elmadi_3d_view";
+			const savedView = JSON.parse(localStorage.getItem(VIEW_KEY) || "{}");
+			let mode = savedView.mode === "3d" ? "3d" : "2d";
+			let doorsOpen = savedView.doorsOpen === true;
 			let rotY = 0.45;
 			let rotX = 0.35,
 				zoom = 1,
@@ -359,12 +534,59 @@
 				panY = 0,
 				pan2D = 0;
 
-			let units = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || [
-				{ id: 1, type: "base", w: 80, h: 72, d: 56, color: "#d97706" },
-				{ id: 2, type: "base", w: 60, h: 72, d: 56, color: "#d97706" },
-				{ id: 3, type: "upper", w: 80, h: 65, d: 34, color: "#f8fafc" },
-				{ id: 4, type: "column", w: 60, h: 210, d: 58, color: "#64748b" },
-			];
+			const SETTINGS_KEY = "elmadi_3d_settings_v1";
+			const SETTING_DEFAULTS = {
+				thick: 18,
+				assembly: "inside",
+				kerf: 4,
+				sheetPrice: 450,
+				backPrice: 120,
+				edgePrice: 5,
+				hingePrice: 10,
+				slidePrice: 50,
+				handlePrice: 15,
+				stayPrice: 60,
+				slidingPrice: 250,
+			};
+			const COLOR_NAMES = {
+				"#d97706": "colWood",
+				"#f8fafc": "colWhite",
+				"#64748b": "colGray",
+				"#1e293b": "colBlack",
+				"#7c4a21": "colWalnut",
+				"#e7d8b9": "colBeige",
+				"#b91c1c": "colRed",
+				"#1e4e8c": "colBlue",
+				"#3f6b4f": "colGreen",
+			};
+
+			// Units saved by older versions have no doors, drawers or shelf count
+			let units = (
+				JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || [
+					{ id: 1, type: "base", w: 80, h: 72, d: 56, color: "#d97706", doors: 2 },
+					{ id: 2, type: "base", w: 60, h: 72, d: 56, color: "#d97706", drawers: 3, shelves: 0 },
+					{ id: 3, type: "upper", w: 80, h: 65, d: 34, color: "#f8fafc", doors: 1, opening: "up" },
+					{ id: 4, type: "column", w: 60, h: 210, d: 58, color: "#64748b", doors: 1, shelves: 4 },
+				]
+			).map((u) => ({
+				doors: 0,
+				drawers: 0,
+				shelves: 1,
+				opening: u.doors === 2 ? "double" : "left",
+				doorColor: u.color,
+				...u,
+			}));
+
+			// Opening styles available for each number of doors
+			const OPENINGS = {
+				0: [],
+				1: ["left", "right", "up", "down"],
+				2: ["double", "sliding", "up", "down"],
+			};
+
+			// Keeps numbers and Latin text such as "80×72×56" in left-to-right order
+			// inside Arabic text (invisible Unicode isolate characters)
+			const ltr = (s) => `\u2066${s}\u2069`;
 
 			const i18n = {
 				ar: {
@@ -382,7 +604,29 @@
 					lblD: "العمق (سم)",
 					lblThick: "سُمك MDF (مم)",
 					lblPrice: "سعر اللوح (درهم)",
-					lblColor: "اللون",
+					lblColor: "لون الوحدة",
+					lblDoorColor: "لون الأبواب والأدراج",
+					sameColor: "نفس لون الوحدة",
+					lblOpening: "طريقة فتح الأبواب",
+					openings: {
+						left: "تفتح لليسار (المفصلات يسارًا)",
+						right: "تفتح لليمين (المفصلات يمينًا)",
+						double: "درفتان (يمين ويسار)",
+						up: "تفتح للأعلى",
+						down: "تفتح للأسفل",
+						sliding: "منزلقة",
+					},
+					openDoors: "فتح الأبواب والأدراج",
+					closeDoors: "إغلاق الأبواب والأدراج",
+					lblStay: "زوج أذرع الرفع (درهم)",
+					lblSliding: "طقم باب منزلق (درهم)",
+					costStays: "أذرع الرفع (أزواج)",
+					costSliding: "أطقم الأبواب المنزلقة",
+					colWalnut: "جوزي",
+					colBeige: "بيج",
+					colRed: "أحمر",
+					colBlue: "أزرق",
+					colGreen: "أخضر",
 					colWood: "خشب طبيعي",
 					colWhite: "أبيض",
 					colGray: "رمادي",
@@ -392,7 +636,8 @@
 					tab2d: "معاينة 2D",
 					tab3d: "معاينة 3D",
 					stArea: "المساحة التقريبية",
-					stSheets: "ألواح (280×207)",
+					stSheets: "ألواح MDF",
+					stBack: "ألواح 3 مم (الظهر)",
 					stCost: "التكلفة التقديرية",
 					cutTitle: "قائمة التقطيع",
 					thUnit: "الوحدة",
@@ -403,7 +648,55 @@
 					cm: "سم",
 					m2: "م²",
 					currency: "درهم",
-					parts: ["الجوانب", "العلوي/السفلي", "الرفوف", "الظهر 3 مم"],
+					parts: {
+						side: "الجوانب",
+						top: "العلوي/السفلي",
+						shelf: "الرفوف",
+						back: "الظهر 3 مم",
+						door: "الأبواب",
+						drawerFront: "واجهات الأدراج",
+						drawerSide: "جوانب الأدراج",
+						drawerEnd: "أمام/خلف الأدراج",
+						drawerBottom: "قاع الدرج 3 مم",
+					},
+					mm: "مم",
+					lblDoors: "الأبواب",
+					lblDrawers: "الأدراج",
+					lblShelves: "الرفوف",
+					setTitle: "المواد والأسعار",
+					lblAssembly: "طريقة التجميع",
+					optInside: "العلوي/السفلي بين الجوانب",
+					optOver: "الجوانب بين العلوي والسفلي",
+					lblKerf: "سُمك المنشار (مم)",
+					lblBackPrice: "لوح 3 مم (درهم)",
+					lblEdge: "شريط الحافة (درهم/م)",
+					lblHinge: "المفصلة (درهم)",
+					lblSlide: "زوج السكك (درهم)",
+					lblHandle: "المقبض (درهم)",
+					layoutTitle: `مخطط تقطيع الألواح (${ltr("280×207")} سم)`,
+					noUnits: "ستظهر الوحدات هنا بعد إضافتها.",
+					noCut: "ستظهر قائمة التقطيع هنا بعد إضافة وحدة.",
+					noLayout: "سيظهر مخطط التقطيع هنا بعد إضافة وحدة.",
+					costTitle: "تفاصيل التكلفة",
+					thItem: "العنصر",
+					thCostQty: "العدد",
+					thUnitPrice: "سعر الوحدة",
+					thTotal: "المجموع",
+					costMain: "ألواح MDF",
+					costBack: "ألواح 3 مم",
+					costEdge: "شريط الحافة (م)",
+					costHinges: "المفصلات",
+					costSlides: "السكك (أزواج)",
+					costHandles: "المقابض",
+					mdfSheet: "لوح MDF",
+					of: "من",
+					to: "إلى",
+					backSheet: "لوح 3 مم",
+					used: "مستعمل",
+					errRange: "القيمة من",
+					errDrawers:
+						"لا يمكن إضافة الأدراج: يلزم 10 سم على الأقل من الارتفاع لكل درج و30 سم من العمق.",
+					errOversize: "قطع أكبر من اللوح، غير محسوبة:",
 				},
 				fr: {
 					dir: "ltr",
@@ -419,8 +712,30 @@
 					lblH: "Hauteur (cm)",
 					lblD: "Profondeur (cm)",
 					lblThick: "Épaisseur MDF (mm)",
-					lblPrice: "Prix du panneau (MAD)",
-					lblColor: "Couleur",
+					lblPrice: "Panneau MDF (MAD)",
+					lblColor: "Couleur du caisson",
+					lblDoorColor: "Couleur des façades",
+					sameColor: "Comme le caisson",
+					lblOpening: "Ouverture des portes",
+					openings: {
+						left: "À gauche (charnières à gauche)",
+						right: "À droite (charnières à droite)",
+						double: "Double battant (gauche + droite)",
+						up: "Vers le haut (relevable)",
+						down: "Vers le bas (abattante)",
+						sliding: "Coulissante",
+					},
+					openDoors: "Ouvrir portes et tiroirs",
+					closeDoors: "Fermer portes et tiroirs",
+					lblStay: "Paire de compas (MAD)",
+					lblSliding: "Kit coulissant (MAD)",
+					costStays: "Compas de porte (paires)",
+					costSliding: "Kits de portes coulissantes",
+					colWalnut: "Noyer",
+					colBeige: "Beige",
+					colRed: "Rouge",
+					colBlue: "Bleu",
+					colGreen: "Vert",
 					colWood: "Bois naturel",
 					colWhite: "Blanc",
 					colGray: "Gris",
@@ -430,7 +745,8 @@
 					tab2d: "Aperçu 2D",
 					tab3d: "Aperçu 3D",
 					stArea: "Surface estimée",
-					stSheets: "Panneaux (280×207)",
+					stSheets: "Panneaux MDF",
+					stBack: "Panneaux 3 mm (fonds)",
 					stCost: "Coût estimé",
 					cutTitle: "Fiche de débit",
 					thUnit: "Caisson",
@@ -441,12 +757,58 @@
 					cm: "cm",
 					m2: "m²",
 					currency: "MAD",
-					parts: ["Joues", "Haut/Bas", "Étagères", "Fond 3 mm"],
+					parts: {
+						side: "Joues",
+						top: "Haut/Bas",
+						shelf: "Étagères",
+						back: "Fond 3 mm",
+						door: "Portes",
+						drawerFront: "Façades de tiroir",
+						drawerSide: "Côtés de tiroir",
+						drawerEnd: "Avant/arrière de tiroir",
+						drawerBottom: "Fond de tiroir 3 mm",
+					},
+					mm: "mm",
+					lblDoors: "Portes",
+					lblDrawers: "Tiroirs",
+					lblShelves: "Étagères",
+					setTitle: "Matériaux et prix",
+					lblAssembly: "Assemblage",
+					optInside: "Haut/bas entre les joues",
+					optOver: "Joues entre le haut et le bas",
+					lblKerf: "Trait de scie (mm)",
+					lblBackPrice: "Panneau 3 mm (MAD)",
+					lblEdge: "Chant (MAD/m)",
+					lblHinge: "Charnière (MAD)",
+					lblSlide: "Paire de coulisses (MAD)",
+					lblHandle: "Poignée (MAD)",
+					layoutTitle: "Plan de découpe (panneaux de 280×207 cm)",
+					noUnits: "Vos caissons s'afficheront ici après leur ajout.",
+					noCut: "La fiche de débit s'affichera ici dès que vous ajouterez un caisson.",
+					noLayout: "Le plan de découpe s'affichera ici dès que vous ajouterez un caisson.",
+					costTitle: "Détail du coût",
+					thItem: "Article",
+					thCostQty: "Qté",
+					thUnitPrice: "Prix unitaire",
+					thTotal: "Total",
+					costMain: "Panneaux MDF",
+					costBack: "Panneaux 3 mm",
+					costEdge: "Chant (m)",
+					costHinges: "Charnières",
+					costSlides: "Coulisses (paires)",
+					costHandles: "Poignées",
+					mdfSheet: "Panneau MDF",
+					of: "sur",
+					to: "à",
+					backSheet: "Panneau 3 mm",
+					used: "utilisé",
+					errRange: "valeur de",
+					errDrawers:
+						"Tiroirs impossibles : il faut au moins 10 cm de hauteur par tiroir et 30 cm de profondeur.",
+					errOversize: "Pièces plus grandes que le panneau, non comptées :",
 				},
 			};
 
-			// Keeps "80×72×56" in the same order inside right-to-left text
-			const ltr = (s) => `<bdi dir="ltr">${s}</bdi>`;
 
 			function applyLang() {
 				const t = i18n[lang];
@@ -457,6 +819,39 @@
 					const el = document.getElementById(key);
 					if (el && typeof value === "string") el.textContent = value;
 				});
+				fillColors();
+				fillOpenings();
+				render();
+			}
+
+			function fillSelect(select, options) {
+				const previous = select.value;
+				select.innerHTML = options
+					.map(([value, text]) => `<option value="${value}">${text}</option>`)
+					.join("");
+				if (options.some(([value]) => value === previous)) select.value = previous;
+			}
+
+			function fillColors() {
+				const t = i18n[lang];
+				const colors = Object.entries(COLOR_NAMES).map(([hex, key]) => [hex, t[key]]);
+				fillSelect(el("color"), colors);
+				fillSelect(el("doorColor"), [["", t.sameColor], ...colors]);
+			}
+
+			function fillOpenings() {
+				const names = i18n[lang].openings;
+				const allowed = OPENINGS[el("doors").value];
+				fillSelect(
+					el("opening"),
+					allowed.length ? allowed.map((o) => [o, names[o]]) : [["", "-"]],
+				);
+				el("opening").disabled = !allowed.length;
+			}
+
+			function toggleDoors() {
+				doorsOpen = !doorsOpen;
+				saveView();
 				render();
 			}
 
@@ -466,22 +861,86 @@
 				applyLang();
 			}
 
+			function saveView() {
+				localStorage.setItem(VIEW_KEY, JSON.stringify({ mode, doorsOpen }));
+			}
+
 			function setMode(m) {
 				mode = m;
+				saveView();
 				document.getElementById("tab2d").classList.toggle("active", m === "2d");
 				document.getElementById("tab3d").classList.toggle("active", m === "3d");
+				el("openBtn").hidden = m !== "3d";
 				render();
 			}
 
-			function addUnit() {
-				units.push({
-					id: Date.now(),
-					type: document.getElementById("type").value,
-					w: +document.getElementById("w").value || 60,
-					h: +document.getElementById("h").value || 72,
-					d: +document.getElementById("d").value || 56,
-					color: document.getElementById("color").value,
+			const el = (id) => document.getElementById(id);
+			const round1 = (n) => Math.round(n * 10) / 10;
+
+			/* ---------- Settings ---------- */
+
+			function loadSettings() {
+				const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
+				Object.entries({ ...SETTING_DEFAULTS, ...saved }).forEach(([k, v]) => {
+					if (k in SETTING_DEFAULTS) el(k).value = v;
 				});
+				Object.keys(SETTING_DEFAULTS).forEach((k) =>
+					el(k).addEventListener("input", () => {
+						localStorage.setItem(SETTINGS_KEY, JSON.stringify(getSettings()));
+						render();
+					}),
+				);
+			}
+
+			// Empty or invalid fields fall back to the default; others stay in range
+			function getSettings() {
+				const s = {};
+				Object.entries(SETTING_DEFAULTS).forEach(([k, def]) => {
+					const input = el(k);
+					if (typeof def === "string") {
+						s[k] = input.value;
+						return;
+					}
+					const n = parseFloat(input.value);
+					const max = input.max === "" ? Infinity : +input.max;
+					s[k] = Number.isFinite(n) ? clamp(n, +input.min, max) : def;
+				});
+				return s;
+			}
+
+			/* ---------- Units ---------- */
+
+			function showError(message) {
+				el("formError").textContent = message;
+			}
+
+			function addUnit() {
+				const t = i18n[lang];
+				const u = { id: Date.now(), type: el("type").value };
+				for (const k of ["w", "h", "d", "shelves", "drawers"]) {
+					const input = el(k);
+					const n = parseFloat(input.value);
+					if (!(n >= +input.min && n <= +input.max)) {
+						const label = el(input.getAttribute("aria-labelledby")).textContent;
+						showError(`${label}: ${t.errRange} ${input.min} ${t.to} ${input.max}`);
+						return;
+					}
+					u[k] = k === "shelves" || k === "drawers" ? Math.round(n) : round1(n);
+				}
+				u.doors = +el("doors").value;
+				u.opening = el("opening").value;
+				u.color = el("color").value;
+				u.doorColor = el("doorColor").value || u.color;
+
+				if (u.drawers && (drawerHeight(u) < 10 || u.d < 30)) {
+					showError(t.errDrawers);
+					return;
+				}
+				// Drawers without doors fill the whole front: no room for shelves
+				if (u.drawers && !u.doors) u.shelves = 0;
+
+				showError("");
+				units.push(u);
 				saveAndRender();
 			}
 
@@ -495,132 +954,723 @@
 				render();
 			}
 
+			/* ---------- Cutting calculations (cm) ---------- */
+
+			const BACK = 0.3; // back and drawer-bottom thickness
+			const FRONT_GAP = 0.3; // gap between two fronts
+			const SHELF_PLAY = 0.2; // total side play of a shelf
+			const SHELF_SETBACK = 2;
+			const SLIDE_SPACE = 2.6; // both slides of a drawer (13 mm each)
+			const SHEET_W = 280;
+			const SHEET_H = 207;
+
+			// With doors, drawers take at most half of the front; alone, all of it
+			function drawerHeight(u) {
+				if (!u.drawers) return 0;
+				return u.doors
+					? Math.min(18, u.h / 2 / u.drawers)
+					: u.h / u.drawers;
+			}
+
+			const SLIDING_OVERLAP = 3;
+
+			// Drawers go on top of base units and at the bottom of the others
+			function frontZones(u) {
+				const drawersH = drawerHeight(u) * u.drawers;
+				const onTop = u.type === "base";
+				return {
+					drawersY: onTop ? u.h - drawersH : 0,
+					doorY: onTop ? 0 : drawersH,
+					doorH: u.h - drawersH,
+				};
+			}
+
+			// Each door seen from the front: position, hinge side and handle (cm)
+			function getDoors(u) {
+				if (!u.doors) return [];
+				const { doorY, doorH } = frontZones(u);
+				const opening = u.opening || (u.doors === 2 ? "double" : "left");
+				const doors = [];
+				for (let n = 0; n < u.doors; n++) {
+					let door;
+					if (opening === "up" || opening === "down") {
+						// flaps span the full width and are stacked
+						const h = doorH / u.doors;
+						const y = opening === "up" ? 4 : h - 4;
+						door = { side: opening, x: 0, y: doorY + n * h, w: u.w, h };
+						door.handle = [u.w * 0.35, y, u.w * 0.65, y];
+					} else {
+						const sliding = opening === "sliding";
+						const w = sliding ? (u.w + SLIDING_OVERLAP) / 2 : u.w / u.doors;
+						const side =
+							opening === "double" ? (n === 0 ? "left" : "right") : opening;
+						const x = n === 0 ? 0 : u.w - w;
+						door = { side, x, y: doorY, w, h: doorH };
+						const len = Math.min(16, doorH * 0.4);
+						const mid = (doorH - len) / 2;
+						const hy = sliding
+							? mid
+							: { base: doorH - len - 4, upper: 4, column: mid }[u.type];
+						const atLeft = sliding ? n === 0 : side === "right";
+						const hx = atLeft ? 4 : w - 4;
+						door.handle = [hx, hy, hx, hy + len];
+					}
+					doors.push(door);
+				}
+				return doors;
+			}
+
+			function getHardware(u) {
+				const count = { hinges: 0, stays: 0, slidingKits: 0 };
+				getDoors(u).forEach((door) => {
+					if (door.side === "sliding") {
+						count.slidingKits = 1; // one kit per cabinet
+					} else if (door.side === "up" || door.side === "down") {
+						count.hinges += hingesPerDoor(door.w);
+						count.stays++;
+					} else {
+						count.hinges += hingesPerDoor(door.h);
+					}
+				});
+				return count;
+			}
+
+			// Based on the length of the hinged edge
+			function hingesPerDoor(height) {
+				return height <= 100 ? 2 : height <= 160 ? 3 : height <= 200 ? 4 : 5;
+			}
+
+			// The assembled carcass, back included, measures exactly w × h × d.
+			// Fronts are overlaid and come in addition to the depth.
+			function getPieces(u, s) {
+				const T = s.thick / 10;
+				const depth = u.d - BACK;
+				const inner = u.w - 2 * T;
+				const inside = s.assembly === "inside";
+				const pieces = [];
+				const add = (part, a, b, qty, mat = "main", edge = 0) => {
+					if (qty > 0)
+						pieces.push({
+							part,
+							a: round1(a),
+							b: round1(b),
+							qty,
+							mat,
+							edge,
+							color:
+								part === "door" || part === "drawerFront" ? u.doorColor : u.color,
+						});
+				};
+
+				// "edge" is the banded length of one piece
+				const sideH = inside ? u.h : u.h - 2 * T;
+				const topW = inside ? inner : u.w;
+				add("side", sideH, depth, 2, "main", sideH);
+				add("top", topW, depth, 2, "main", topW);
+				const shelfW = inner - SHELF_PLAY;
+				add("shelf", shelfW, depth - SHELF_SETBACK, u.shelves, "main", shelfW);
+				add("back", u.w, u.h, 1, "back");
+
+				const dh = drawerHeight(u);
+				if (u.doors) {
+					const [door] = getDoors(u); // all doors of a unit are identical
+					const dw = door.side === "sliding" ? door.w : door.w - FRONT_GAP;
+					const doorH = door.h - FRONT_GAP;
+					add("door", doorH, dw, u.doors, "main", 2 * (doorH + dw));
+				}
+				if (u.drawers) {
+					const fw = u.w - FRONT_GAP;
+					const fh = dh - FRONT_GAP;
+					add("drawerFront", fw, fh, u.drawers, "main", 2 * (fw + fh));
+					const boxW = inner - SLIDE_SPACE;
+					const boxL = Math.floor((depth - 1) / 5) * 5; // standard slide lengths
+					const boxH = Math.min(20, dh - 4);
+					add("drawerSide", boxL, boxH, 2 * u.drawers);
+					add("drawerEnd", boxW - 2 * T, boxH, 2 * u.drawers);
+					add("drawerBottom", boxW, boxL, u.drawers, "back");
+				}
+				return pieces;
+			}
+
+			/* ---------- Sheet layout ---------- */
+
+			// Guillotine packing (edge-to-edge cuts, as on a panel saw), in mm.
+			// Several strategies are tried and the one using fewest sheets is kept.
+			function packSheets(items, kerf) {
+				const W = SHEET_W * 10 + kerf;
+				const H = SHEET_H * 10 + kerf;
+				const boxes = items.map((p) => ({
+					...p,
+					pw: Math.round(p.a * 10) + kerf,
+					ph: Math.round(p.b * 10) + kerf,
+				}));
+				const fits = (p) =>
+					(p.pw <= W && p.ph <= H) || (p.ph <= W && p.pw <= H);
+				const oversize = boxes.filter((p) => !fits(p));
+				const ok = boxes.filter(fits);
+
+				const orders = [
+					(p) => p.pw * p.ph,
+					(p) => Math.max(p.pw, p.ph),
+					(p) => Math.min(p.pw, p.ph),
+				];
+				let best = null;
+				for (const key of orders) {
+					const sorted = [...ok].sort((p, q) => key(q) - key(p));
+					for (const rule of [0, 1, 2, 3]) {
+						const sheets = packOnce(sorted, W, H, rule);
+						if (!best || sheets.length < best.length) best = sheets;
+					}
+				}
+				return { sheets: best, oversize };
+			}
+
+			function packOnce(sorted, W, H, rule) {
+				const sheets = [];
+				for (const p of sorted) {
+					let spot = null;
+					const search = (sheet) =>
+						sheet.free.forEach((f, i) => {
+							for (const [w, h] of [
+								[p.pw, p.ph],
+								[p.ph, p.pw],
+							]) {
+								if (w > f.w || h > f.h) continue;
+								const score = Math.min(f.w - w, f.h - h);
+								if (!spot || score < spot.score)
+									spot = { sheet, i, f, w, h, score };
+							}
+						});
+					sheets.forEach(search);
+					if (!spot) {
+						const sheet = { free: [{ x: 0, y: 0, w: W, h: H }], placed: [] };
+						sheets.push(sheet);
+						search(sheet);
+					}
+					const { sheet, i, f, w, h } = spot;
+					sheet.placed.push({ x: f.x, y: f.y, w, h, item: p });
+					const rw = f.w - w;
+					const rh = f.h - h;
+					const fullWidth = [rw < rh, rw >= rh, true, false][rule];
+					const rest = fullWidth
+						? [
+								{ x: f.x + w, y: f.y, w: rw, h },
+								{ x: f.x, y: f.y + h, w: f.w, h: rh },
+							]
+						: [
+								{ x: f.x + w, y: f.y, w: rw, h: f.h },
+								{ x: f.x, y: f.y + h, w, h: rh },
+							];
+					sheet.free.splice(i, 1, ...rest.filter((r) => r.w > 0 && r.h > 0));
+				}
+				return sheets;
+			}
+
+			function sheetSvg(sheet, kerf) {
+				const parts = sheet.placed.map(({ x, y, w, h, item }) => {
+					const pw = w - kerf;
+					const ph = h - kerf;
+					const cx = x + pw / 2;
+					const cy = y + ph / 2;
+					const long = Math.max(pw, ph);
+					const short = Math.min(pw, ph);
+					// Largest text that fits, on one line or on two
+					const fit = (lines) =>
+						Math.min(
+							115,
+							(long * 0.94) / (Math.max(...lines.map((l) => l.length)) * 0.6),
+							(short * 0.85) / (lines.length * 1.1),
+						);
+					const name = `#${item.unit}`;
+					const dims = `${item.a}×${item.b}`;
+					const one = [`${name} ${dims}`];
+					const two = [name, dims];
+					const lines = fit(two) > fit(one) ? two : one;
+					const size = fit(lines);
+					const text = lines
+						.map((line, n) => {
+							const y = cy + (n - (lines.length - 1) / 2) * size * 1.1;
+							return `<tspan x="${cx}" y="${y}">${line}</tspan>`;
+						})
+						.join("");
+					const turn = ph > pw ? ` transform="rotate(-90 ${cx} ${cy})"` : "";
+					return `<rect x="${x}" y="${y}" width="${pw}" height="${ph}" fill="#fde9c8" stroke="#0f172a" stroke-width="5"/><text font-size="${size}" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#0f172a"${turn}>${text}</text>`;
+				});
+				return `<svg viewBox="-5 -5 ${SHEET_W * 10 + 10} ${SHEET_H * 10 + 10}" direction="ltr" role="img"><rect width="${SHEET_W * 10}" height="${SHEET_H * 10}" fill="#e2e8f0" stroke="#0f172a" stroke-width="8"/>${parts.join("")}</svg>`;
+			}
+
+			/* ---------- Rendering ---------- */
+
 			function render() {
 				const t = i18n[lang];
-				const list = document.getElementById("unitsList");
-				list.innerHTML = units
+				const s = getSettings();
+				const money = (n) =>
+					`${n.toLocaleString(lang === "ar" ? "ar-MA" : "fr-MA", { maximumFractionDigits: 2 })} ${t.currency}`;
+
+				const swatch = (color) =>
+					`<span class="swatch" style="background:${color}"></span>`;
+				el("openBtn").textContent = doorsOpen ? t.closeDoors : t.openDoors;
+
+				el("unitsList").innerHTML = units
 					.map(
 						(u, i) => `
         <div class="unit-item">
-          <span>#${i + 1} ${t.types[u.type]} - ${ltr(`${u.w}×${u.h}×${u.d}`)} ${t.cm}</span>
+          <span class="unit-num">${i + 1}</span>
+          <div class="unit-info">
+            <div class="unit-head">${t.types[u.type]} - ${ltr(`${u.w}×${u.h}×${u.d}`)} ${t.cm}</div>
+            <div class="unit-doors">${swatch(u.color)}${swatch(u.doorColor)}<span>${u.doors ? t.openings[u.opening] : ""}</span></div>
+          </div>
           <button class="del" onclick="removeUnit(${u.id})" title="${t.remove}" aria-label="${t.remove}">×</button>
         </div>
       `,
 					)
-					.join("");
+					.join("") || `<p class="placeholder">${t.noUnits}</p>`;
 
-				const tbody = document.getElementById("cutBody");
-				const p = t.parts;
-				let totalAreaM2 = 0;
 				const rows = [];
+				const groups = new Map(); // one group per sheet material
+				let areaM2 = 0;
+				let edgeCm = 0;
+				let hinges = 0;
+				let stays = 0;
+				let slidingKits = 0;
+				let slides = 0;
+				let handles = 0;
 
 				units.forEach((u, i) => {
-					const name = `#${i + 1} (${t.types[u.type]})`;
-					const sideArea = ((u.h * u.d) / 10000) * 2;
-					const tbArea = ((u.w * u.d) / 10000) * 2;
-					const shelfArea = (u.w * (u.d - 2)) / 10000;
-					const backArea = (u.w * u.h) / 10000;
-					totalAreaM2 += sideArea + tbArea + shelfArea + backArea;
+					const name = `${ltr(`#${i + 1}`)} (${t.types[u.type]})`;
+					getPieces(u, s).forEach((p) => {
+						rows.push(
+							`<tr class="${i % 2 ? "alt" : ""}"><th scope="row">${name}</th><td>${t.parts[p.part]}${p.part === "door" ? `<br><small>${t.openings[u.opening]}</small>` : ""}</td><td>${ltr(`${p.a} × ${p.b}`)}</td><td>${p.qty}</td></tr>`,
+						);
+						areaM2 += (p.a * p.b * p.qty) / 10000;
+						edgeCm += p.edge * p.qty;
 
-					rows.push([name, p[0], ltr(`${u.h} × ${u.d}`), 2]);
-					rows.push([name, p[1], ltr(`${u.w} × ${u.d}`), 2]);
-					rows.push([name, p[2], ltr(`${u.w - 4} × ${u.d - 2}`), 1]);
-					rows.push([name, p[3], ltr(`${u.w} × ${u.h}`), 1]);
+						const key = p.mat === "back" ? "back" : p.color;
+						if (!groups.has(key)) groups.set(key, []);
+						for (let n = 0; n < p.qty; n++)
+							groups.get(key).push({ a: p.a, b: p.b, unit: i + 1 });
+					});
+					const hardware = getHardware(u);
+					hinges += hardware.hinges;
+					stays += hardware.stays;
+					slidingKits += hardware.slidingKits;
+					slides += u.drawers;
+					handles += u.doors + u.drawers;
 				});
+				el("cutBody").innerHTML = rows.join("");
+				el("cutTable").hidden = !rows.length;
+				el("noCut").hidden = rows.length > 0;
 
-				tbody.innerHTML = rows
+				let mainSheets = 0;
+				let backSheets = 0;
+				const oversize = [];
+				const layouts = [];
+				groups.forEach((items, key) => {
+					const packed = packSheets(items, s.kerf);
+					oversize.push(...packed.oversize);
+					if (key === "back") backSheets += packed.sheets.length;
+					else mainSheets += packed.sheets.length;
+					const material =
+						key === "back"
+							? t.backSheet
+							: `${t.mdfSheet} (${ltr(s.thick)} ${t.mm}) - ${t[COLOR_NAMES[key]] || key}`;
+					packed.sheets.forEach((sheet, n) => {
+						const used = sheet.placed.reduce(
+							(sum, { item }) => sum + item.a * item.b,
+							0,
+						);
+						const pct = Math.round((used / (SHEET_W * SHEET_H)) * 100);
+						layouts.push(
+							`<figure><figcaption>${material} (${ltr(n + 1)} ${t.of} ${ltr(packed.sheets.length)}) - ${t.used} ${ltr(`${pct}%`)}</figcaption>${sheetSvg(sheet, s.kerf)}</figure>`,
+						);
+					});
+				});
+				el("layouts").innerHTML =
+					layouts.join("") || `<p class="placeholder">${t.noLayout}</p>`;
+				el("oversize").textContent = oversize.length
+					? `${t.errOversize} ${oversize.map((p) => ltr(`#${p.unit} (${p.a}×${p.b})`)).join(", ")}`
+					: "";
+
+				const edgeM = Math.ceil(edgeCm / 100);
+				const costs = [
+					[t.costMain, mainSheets, s.sheetPrice],
+					[t.costBack, backSheets, s.backPrice],
+					[t.costEdge, edgeM, s.edgePrice],
+					[t.costHinges, hinges, s.hingePrice],
+					[t.costStays, stays, s.stayPrice],
+					[t.costSliding, slidingKits, s.slidingPrice],
+					[t.costSlides, slides, s.slidePrice],
+					[t.costHandles, handles, s.handlePrice],
+				];
+				const total = costs.reduce((sum, [, qty, price]) => sum + qty * price, 0);
+				el("costBody").innerHTML = costs
 					.map(
-						(r) =>
-							`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`,
+						([label, qty, price]) =>
+							`<tr><th scope="row">${label}</th><td>${qty}</td><td>${money(price)}</td><td>${money(qty * price)}</td></tr>`,
 					)
 					.join("");
 
-				const sheetArea = (280 * 207) / 10000;
-				const sheets = Math.ceil(totalAreaM2 / sheetArea);
-				const sheetPrice = +document.getElementById("sheetPrice").value || 450;
-
-				document.getElementById("areaVal").textContent =
-					`${totalAreaM2.toFixed(2)} ${t.m2}`;
-				document.getElementById("sheetsVal").textContent = sheets;
-				document.getElementById("costVal").textContent =
-					`${(sheets * sheetPrice).toLocaleString(lang === "ar" ? "ar-MA" : "fr-MA")} ${t.currency}`;
+				el("areaVal").textContent = `${areaM2.toFixed(2)} ${t.m2}`;
+				el("stSheets").textContent = `${t.stSheets} (${ltr(s.thick)} ${t.mm})`;
+				el("sheetsVal").textContent = mainSheets;
+				el("backVal").textContent = backSheets;
+				el("costVal").textContent = money(total);
 
 				drawCanvas();
 			}
 
-			function drawCanvas() {
-				const c = document.getElementById("view");
-				const is3d = mode === "3d";
-				// In 3D, match the canvas to its on-screen size to avoid distortion
-				c.width = is3d ? c.clientWidth : 900;
-				c.height = is3d ? c.clientHeight : 360;
-				c.style.touchAction = is3d ? "none" : "pan-y";
-				c.style.cursor = "grab";
-				const ctx = c.getContext("2d");
-				if (is3d) draw3D(ctx, c.width, c.height);
-				else draw2D(ctx, c.width);
-			}
-
-			function draw2D(ctx, width) {
-				const scale = 0.9;
-				let x = 60;
-				const baseY = 310;
-
-				// Total drawn width, used to limit panning and size the worktop
-				const total = units.reduce((sum, u) => sum + u.w * scale + 8, -8);
-				pan2D = clamp(pan2D, Math.min(0, width - 120 - total), 0);
-				ctx.save();
-				ctx.translate(pan2D, 0);
-
-				ctx.fillStyle = "#334155";
-				ctx.fillRect(
-					30,
-					baseY - 72 * scale - 8,
-					Math.max(width - 60, total + 60),
-					8,
-				);
-
-				units.forEach((u) => {
-					const w = u.w * scale;
-					const h = u.h * scale;
-					const y = u.type === "upper" ? 75 : baseY - h;
-					ctx.fillStyle = u.color;
-					ctx.strokeStyle = "#0f172a";
-					ctx.lineWidth = 1.5;
-					ctx.fillRect(x, y, w, h);
-					ctx.strokeRect(x, y, w, h);
-					x += w + 8;
-				});
-				ctx.restore();
-			}
+			/* ---------- Preview ---------- */
 
 			const UPPER_Y = 140; // cm from floor to the bottom of upper units
 
-			function draw3D(ctx, W, H) {
-				if (!units.length) return;
+			// Base units and columns stand on the floor in order. Upper units hang
+			// above them, skipping columns and anything too tall to fit under.
+			function layoutUnits() {
+				const boxes = new Map();
+				const place = (u, x, y) =>
+					boxes.set(u, { u, x0: x, x1: x + u.w, y0: y, y1: y + u.h, z0: 0, z1: u.d });
 
 				let x = 0;
-				const boxes = units.map((u) => {
-					const y = u.type === "upper" ? UPPER_Y : 0;
-					const b = {
-						x0: x,
-						x1: x + u.w,
-						y0: y,
-						y1: y + u.h,
-						z0: 0,
-						z1: u.d,
-						color: u.color,
-					};
-					x += u.w + 3;
-					return b;
+				const blocked = [];
+				units
+					.filter((u) => u.type !== "upper")
+					.forEach((u) => {
+						place(u, x, 0);
+						if (u.type === "column" || u.h > UPPER_Y) blocked.push([x, x + u.w]);
+						x += u.w;
+					});
+
+				x = 0;
+				units
+					.filter((u) => u.type === "upper")
+					.forEach((u) => {
+						blocked.forEach(([a, b]) => {
+							if (x < b && x + u.w > a) x = b;
+						});
+						place(u, x, UPPER_Y);
+						x += u.w;
+					});
+				return [...boxes.values()];
+			}
+
+			function drawCanvas() {
+				const c = el("view");
+				// Match the canvas to its on-screen size to avoid distortion
+				c.width = c.clientWidth;
+				c.height = c.clientHeight;
+				c.style.touchAction = mode === "3d" ? "none" : "pan-y";
+				c.style.cursor = "grab";
+				if (!units.length) return;
+				const ctx = c.getContext("2d");
+				const boxes = layoutUnits();
+				if (mode === "3d") draw3D(ctx, c.width, c.height, boxes);
+				else draw2D(ctx, c.width, c.height, boxes);
+			}
+
+			// Light outlines on dark colors
+			const lineColor = (color) => {
+				const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+				return r * 0.3 + g * 0.59 + b * 0.11 < 60 ? "#94a3b8" : "#0f172a";
+			};
+			const HANDLE_COLOR = "#94a3b8";
+
+			function polygon(ctx, points, fill, stroke) {
+				ctx.beginPath();
+				points.forEach((p, n) => ctx[n ? "lineTo" : "moveTo"](...p));
+				ctx.closePath();
+				if (fill) {
+					ctx.fillStyle = fill;
+					ctx.fill();
+				}
+				if (stroke) {
+					ctx.strokeStyle = stroke;
+					ctx.stroke();
+				}
+			}
+
+			function strokeLine(ctx, points, color, width, dash = []) {
+				ctx.save();
+				ctx.strokeStyle = color;
+				ctx.lineWidth = width;
+				ctx.setLineDash(dash);
+				ctx.beginPath();
+				points.forEach((p, n) => ctx[n ? "lineTo" : "moveTo"](...p));
+				ctx.stroke();
+				ctx.restore();
+			}
+
+			// 2D front of a unit. "at" maps cm, measured from the unit's
+			// bottom-left corner, to canvas pixels.
+			function drawFront(ctx, u, at) {
+				const T = getSettings().thick / 10;
+				const line = lineColor(u.doorColor);
+				const rect = (x, y, w, h, fill, stroke = line) =>
+					polygon(
+						ctx,
+						[at(x, y), at(x + w, y), at(x + w, y + h), at(x, y + h)],
+						fill,
+						stroke,
+					);
+				ctx.lineWidth = 1;
+
+				if (!u.doors && !u.drawers) {
+					const edge = lineColor(u.color);
+					rect(T, T, u.w - 2 * T, u.h - 2 * T, "rgba(0,0,0,0.3)", edge);
+					for (let n = 1; n <= u.shelves; n++)
+						rect(
+							T,
+							(u.h * n) / (u.shelves + 1) - T / 2,
+							u.w - 2 * T,
+							T,
+							u.color,
+							edge,
+						);
+					return;
+				}
+
+				const dh = drawerHeight(u);
+				const { drawersY } = frontZones(u);
+				for (let n = 0; n < u.drawers; n++) {
+					const y = drawersY + n * dh;
+					rect(0, y, u.w, dh, u.doorColor);
+					strokeLine(
+						ctx,
+						[at(u.w * 0.35, y + dh * 0.75), at(u.w * 0.65, y + dh * 0.75)],
+						HANDLE_COLOR,
+						3,
+					);
+				}
+
+				getDoors(u).forEach((door, n) => {
+					const { x, y, w, h, side } = door;
+					rect(x, y, w, h, u.doorColor);
+					const corner = (i, j) => at(x + i * w, y + j * h);
+					if (side === "sliding") {
+						// arrow in the sliding direction
+						const dir = n === 0 ? 1 : -1;
+						const mx = x + w / 2;
+						const my = y + h / 2;
+						const tip = mx + dir * w * 0.2;
+						const head = Math.min(5, w * 0.1);
+						strokeLine(ctx, [at(mx - dir * w * 0.2, my), at(tip, my)], line, 1.5);
+						strokeLine(
+							ctx,
+							[
+								at(tip - dir * head, my + head * 0.7),
+								at(tip, my),
+								at(tip - dir * head, my - head * 0.7),
+							],
+							line,
+							1.5,
+						);
+					} else {
+						// dashed lines go from the hinged edge to the opening edge
+						const points = {
+							left: [corner(0, 0), corner(1, 0.5), corner(0, 1)],
+							right: [corner(1, 0), corner(0, 0.5), corner(1, 1)],
+							up: [corner(0, 1), corner(0.5, 0), corner(1, 1)],
+							down: [corner(0, 0), corner(0.5, 1), corner(1, 0)],
+						}[side];
+						strokeLine(ctx, points, line, 1, [5, 4]);
+					}
+					const [x0, y0, x1, y1] = door.handle;
+					strokeLine(
+						ctx,
+						[at(x + x0, y + y0), at(x + x1, y + y1)],
+						HANDLE_COLOR,
+						3,
+					);
 				});
-				const size = [
-					x - 3,
-					Math.max(...boxes.map((b) => b.y1)),
-					Math.max(...boxes.map((b) => b.z1)),
-				];
+			}
+
+			function draw2D(ctx, W, H, boxes) {
+				const margin = 30;
+				const top = Math.max(...boxes.map((b) => b.y1));
+				const right = Math.max(...boxes.map((b) => b.x1));
+				// Fill the view; very wide kitchens stay readable and can be dragged
+				const scale = Math.min(
+					3,
+					(H - 2 * margin) / top,
+					Math.max(1.3, (W - 2 * margin) / right),
+				);
+				const baseY = H - margin;
+				const total = right * scale;
+				pan2D = clamp(pan2D, Math.min(0, W - 2 * margin - total), 0);
+				const left = Math.max(margin, (W - total) / 2) + pan2D;
+				const at = (x, y) => [left + x * scale, baseY - y * scale];
+
+				boxes.forEach((b) => {
+					ctx.lineWidth = 1.5;
+					polygon(
+						ctx,
+						[at(b.x0, b.y0), at(b.x1, b.y0), at(b.x1, b.y1), at(b.x0, b.y1)],
+						b.u.color,
+						lineColor(b.u.color),
+					);
+					drawFront(ctx, b.u, (x, y) => at(b.x0 + x, b.y0 + y));
+					if (b.u.type === "base") {
+						// worktop
+						const [x, y] = at(b.x0, b.y1 + 4);
+						ctx.fillStyle = "#334155";
+						ctx.fillRect(x, y, b.u.w * scale, 4 * scale);
+					}
+				});
+			}
+
+			// Every panel of a unit as a 3D box: lo and hi are opposite corners.
+			// Open doors are turned by exactly 90°, so all boxes stay axis-aligned.
+			function unitPanels({ u, x0, y0 }, s, open) {
+				const T = s.thick / 10;
+				const g = FRONT_GAP / 2;
+				const panels = [];
+				const add = (x, y, z, w, h, d, color, handle) =>
+					panels.push({
+						lo: [x0 + x, y0 + y, z],
+						hi: [x0 + x + w, y0 + y + h, z + d],
+						color,
+						handle: handle && {
+							from: [x0 + handle.from[0], y0 + handle.from[1], handle.from[2]],
+							to: [x0 + handle.to[0], y0 + handle.to[1], handle.to[2]],
+							normal: handle.normal,
+						},
+					});
+
+				// Carcass
+				const inside = s.assembly === "inside";
+				const depth = u.d - BACK;
+				const sideY = inside ? 0 : T;
+				const topX = inside ? T : 0;
+				add(0, 0, 0, u.w, u.h, BACK, u.color);
+				for (const x of [0, u.w - T])
+					add(x, sideY, BACK, T, u.h - 2 * sideY, depth, u.color);
+				for (const y of [0, u.h - T])
+					add(topX, y, BACK, u.w - 2 * topX, T, depth, u.color);
+
+				const { drawersY, doorY, doorH } = frontZones(u);
+				for (let n = 1; n <= u.shelves; n++) {
+					const y = doorY + (doorH * n) / (u.shelves + 1) - T / 2;
+					add(T, y, BACK, u.w - 2 * T, T, depth - SHELF_SETBACK, u.color);
+				}
+
+				// Drawers
+				const dh = drawerHeight(u);
+				const pull = open ? u.d * 0.6 : 0;
+				for (let n = 0; n < u.drawers; n++) {
+					const y = drawersY + n * dh;
+					if (open) {
+						const x = T + SLIDE_SPACE / 2;
+						const w = u.w - 2 * x;
+						const boxH = Math.min(20, dh - 4);
+						add(x, y + 2, u.d, w, BACK, pull, u.color);
+						for (const sx of [x, x + w - T])
+							add(sx, y + 2 + BACK, u.d, T, boxH, pull, u.color);
+					}
+					const z = u.d + pull;
+					const hy = y + dh * 0.75;
+					add(g, y + g, z, u.w - 2 * g, dh - 2 * g, T, u.doorColor, {
+						from: [u.w * 0.35, hy, z + T],
+						to: [u.w * 0.65, hy, z + T],
+						normal: [0, 0, 1],
+					});
+				}
+
+				// Doors
+				getDoors(u).forEach((door, n) => {
+					const { x, y, w, h, side } = door;
+					const [ax, ay, bx, by] = door.handle;
+					const z = u.d;
+					// "place" maps a handle point on the door to its 3D position
+					const put = (px, py, pz, pw, ph, pd, normal, place) =>
+						add(px, py, pz, pw, ph, pd, u.doorColor, {
+							from: place(ax, ay),
+							to: place(bx, by),
+							normal,
+						});
+
+					if (side === "sliding") {
+						const px = open ? 0 : x; // the front door slides over the other
+						const pz = z + n * T;
+						put(px, y + g, pz, w, h - 2 * g, T, [0, 0, 1], (i, j) => [
+							px + i,
+							y + j,
+							pz + T,
+						]);
+					} else if (!open) {
+						put(x + g, y + g, z, w - 2 * g, h - 2 * g, T, [0, 0, 1], (i, j) => [
+							x + i,
+							y + j,
+							z + T,
+						]);
+					} else if (side === "left") {
+						put(x + g, y + g, z, T, h - 2 * g, w - g, [-1, 0, 0], (i, j) => [
+							x + g,
+							y + j,
+							z + i,
+						]);
+					} else if (side === "right") {
+						const px = x + w - g;
+						put(px - T, y + g, z, T, h - 2 * g, w - g, [1, 0, 0], (i, j) => [
+							px,
+							y + j,
+							z + w - i,
+						]);
+					} else if (side === "up") {
+						const py = y + h - g;
+						put(x + g, py - T, z, w - 2 * g, T, h - g, [0, 1, 0], (i, j) => [
+							x + i,
+							py,
+							z + h - j,
+						]);
+					} else {
+						put(x + g, y + g, z, w - 2 * g, T, h - g, [0, -1, 0], (i, j) => [
+							x + i,
+							y + g,
+							z + j,
+						]);
+					}
+				});
+				return panels;
+			}
+
+			// For two separate boxes, the one on the viewer's side of a separating
+			// plane can never be hidden by the other.
+			function mustPrecede(a, b, toward) {
+				let result = false;
+				for (let axis = 0; axis < 3; axis++) {
+					const dir = toward[axis];
+					if (Math.abs(dir) < 1e-9) continue;
+					const aLow = a.hi[axis] <= b.lo[axis] + 1e-6;
+					const aHigh = a.lo[axis] >= b.hi[axis] - 1e-6;
+					if (!aLow && !aHigh) continue;
+					if (aLow !== dir > 0) return false;
+					result = true;
+				}
+				return result;
+			}
+
+			// Farthest first
+			function sortByDepth(boxes, toward) {
+				const sorted = [];
+				const done = new Set();
+				const visit = (b) => {
+					if (done.has(b)) return;
+					done.add(b);
+					for (const a of boxes)
+						if (!done.has(a) && mustPrecede(a, b, toward)) visit(a);
+					sorted.push(b);
+				};
+				boxes.forEach(visit);
+				return sorted;
+			}
+
+			function draw3D(ctx, W, H, boxes) {
+				const size = ["x1", "y1", "z1"].map((k) =>
+					Math.max(...boxes.map((b) => b[k])),
+				);
 				const fit = (0.95 * Math.min(W, H)) / Math.hypot(...size);
-				const k = fit * zoom;
+				const k = Math.max(fit, Math.min((0.8 * W) / size[0], (0.7 * H) / size[1])) *
+					(doorsOpen ? 0.82 : 1) * // leave room for open doors
+					zoom;
 				const cy = Math.cos(rotY),
 					sy = Math.sin(rotY),
 					cx = Math.cos(rotX),
@@ -634,39 +1684,40 @@
 					const r = turn(px - size[0] / 2, py - size[1] / 2, pz - size[2] / 2);
 					return [W / 2 + panX + r[0] * k, H / 2 + panY - r[1] * k];
 				};
+				const toward = [turn(1, 0, 0)[2], turn(0, 1, 0)[2], turn(0, 0, 1)[2]];
 
-				// Units sit side by side on X: draw the farthest one first
-				const order = turn(1, 0, 0)[2] > 0 ? boxes : [...boxes].reverse();
+				const settings = getSettings();
+				const panels = boxes.flatMap((b) => unitPanels(b, settings, doorsOpen));
+				// [corner indices, outward normal, shadow]
+				const faces = [
+					[[4, 5, 7, 6], [0, 0, 1], 0],
+					[[0, 1, 3, 2], [0, 0, -1], 0.35],
+					[[1, 5, 7, 3], [1, 0, 0], 0.22],
+					[[0, 4, 6, 2], [-1, 0, 0], 0.22],
+					[[2, 3, 7, 6], [0, 1, 0], 0.08],
+					[[0, 1, 5, 4], [0, -1, 0], 0.45],
+				].filter(([, normal]) => turn(...normal)[2] > 0.001);
 
-				order.forEach((b) => {
-					const v = (i) =>
+				sortByDepth(panels, toward).forEach(({ lo, hi, color, handle }) => {
+					const corner = (i) =>
 						project(
-							i & 1 ? b.x1 : b.x0,
-							i & 2 ? b.y1 : b.y0,
-							i & 4 ? b.z1 : b.z0,
+							(i & 1 ? hi : lo)[0],
+							(i & 2 ? hi : lo)[1],
+							(i & 4 ? hi : lo)[2],
 						);
-					// [corner indices, outward normal, shadow]
-					const faces = [
-						[[4, 5, 7, 6], [0, 0, 1], 0],
-						[[0, 1, 3, 2], [0, 0, -1], 0.35],
-						[[1, 5, 7, 3], [1, 0, 0], 0.22],
-						[[0, 4, 6, 2], [-1, 0, 0], 0.22],
-						[[2, 3, 7, 6], [0, 1, 0], 0.08],
-						[[0, 1, 5, 4], [0, -1, 0], 0.45],
-					];
-					faces.forEach(([corners, normal, shade]) => {
-						if (turn(...normal)[2] <= 0.001) return;
-						ctx.beginPath();
-						corners.forEach((i, n) => ctx[n ? "lineTo" : "moveTo"](...v(i)));
-						ctx.closePath();
-						ctx.fillStyle = b.color;
-						ctx.fill();
-						ctx.fillStyle = `rgba(0,0,0,${shade})`;
-						ctx.fill();
-						ctx.strokeStyle = "#0f172a";
+					faces.forEach(([corners, , shade]) => {
+						const points = corners.map(corner);
 						ctx.lineWidth = 1;
-						ctx.stroke();
+						polygon(ctx, points, color);
+						polygon(ctx, points, `rgba(0,0,0,${shade})`, lineColor(color));
 					});
+					if (handle && turn(...handle.normal)[2] > 0.001)
+						strokeLine(
+							ctx,
+							[project(...handle.from), project(...handle.to)],
+							HANDLE_COLOR,
+							3,
+						);
 				});
 			}
 
@@ -703,7 +1754,7 @@
 					dy = now.y - prev.y;
 
 				if (mode === "2d") {
-					pan2D += dx * (viewCanvas.width / viewCanvas.clientWidth);
+						pan2D += dx;
 				} else if (pointers.size === 1) {
 					if (e.shiftKey || e.buttons & 6) {
 						panX += dx;
@@ -760,7 +1811,10 @@
 
 			window.addEventListener("resize", drawCanvas);
 
+			loadSettings();
+			el("doors").addEventListener("change", fillOpenings);
 			applyLang();
+			setMode(mode);
 
 			if ("serviceWorker" in navigator) {
 				window.addEventListener("load", () => {
