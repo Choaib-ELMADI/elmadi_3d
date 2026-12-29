@@ -71,6 +71,10 @@
 				font-weight: 700;
 				cursor: pointer;
 			}
+			button:disabled {
+				opacity: 0.45;
+				cursor: not-allowed;
+			}
 			button.secondary {
 				background: #334155;
 			}
@@ -246,13 +250,29 @@
 			}
 			.unit-item {
 				display: flex;
+				flex-wrap: wrap;
 				align-items: center;
-				gap: 12px;
+				gap: 10px 12px;
 				padding: 12px;
 				border: 1px solid var(--border);
 				border-radius: 10px;
 				background: #f8fafc;
 				margin-bottom: 8px;
+			}
+			.unit-item.editing {
+				border-color: var(--accent);
+				background: #fffbeb;
+				box-shadow: 0 0 0 1px var(--accent);
+			}
+			.unit-actions {
+				flex-basis: 100%;
+				display: flex;
+				gap: 8px;
+			}
+			.unit-actions button {
+				flex: 1;
+				background: #e2e8f0;
+				color: var(--text);
 			}
 			.unit-num {
 				flex: none;
@@ -401,6 +421,7 @@
 				<button style="width: 100%" onclick="addUnit()" id="addBtn">
 					+ إضافة الوحدة
 				</button>
+				<button style="width: 100%; margin-top: 8px" class="secondary" onclick="stopEdit()" id="cancelBtn" hidden></button>
 				<p id="formError" class="error" role="alert"></p>
 				<div id="unitsList" style="margin-top: 12px"></div>
 
@@ -633,6 +654,11 @@
 					colBlack: "أسود",
 					addBtn: "+ إضافة الوحدة",
 					remove: "حذف",
+					edit: "تعديل",
+					duplicate: "نسخ",
+					editTitle: "تعديل الوحدة",
+					saveBtn: "حفظ التعديلات",
+					cancelBtn: "إلغاء",
 					tab2d: "معاينة 2D",
 					tab3d: "معاينة 3D",
 					stArea: "المساحة التقريبية",
@@ -742,6 +768,11 @@
 					colBlack: "Noir",
 					addBtn: "+ Ajouter le caisson",
 					remove: "Supprimer",
+					edit: "Modifier",
+					duplicate: "Dupliquer",
+					editTitle: "Modifier le caisson",
+					saveBtn: "Enregistrer les modifications",
+					cancelBtn: "Annuler",
 					tab2d: "Aperçu 2D",
 					tab3d: "Aperçu 3D",
 					stArea: "Surface estimée",
@@ -821,6 +852,7 @@
 				});
 				fillColors();
 				fillOpenings();
+				updateForm();
 				render();
 			}
 
@@ -914,9 +946,59 @@
 				el("formError").textContent = message;
 			}
 
+			let editingId = null; // unit being edited, or null when adding
+
+			// Unique even when several units are created within a millisecond
+			const newId = () => Math.max(Date.now(), ...units.map((u) => u.id + 1));
+
+			// Titles and buttons of the form: "add" or "edit unit N"
+			function updateForm() {
+				const t = i18n[lang];
+				const index = units.findIndex((u) => u.id === editingId);
+				const editing = index >= 0;
+				el("addTitle").textContent = editing
+					? `${t.editTitle} ${index + 1}`
+					: t.addTitle;
+				el("addBtn").textContent = editing ? t.saveBtn : t.addBtn;
+				el("cancelBtn").hidden = !editing;
+			}
+
+			function startEdit(id) {
+				const u = units.find((unit) => unit.id === id);
+				editingId = id;
+				for (const k of ["type", "w", "h", "d", "doors", "drawers", "shelves", "color"])
+					el(k).value = u[k];
+				el("doorColor").value = u.doorColor === u.color ? "" : u.doorColor;
+				fillOpenings();
+				if (u.doors) el("opening").value = u.opening;
+				showError("");
+				updateForm();
+				render();
+				el("addTitle").scrollIntoView({ behavior: "smooth", block: "center" });
+			}
+
+			function stopEdit() {
+				editingId = null;
+				showError("");
+				updateForm();
+				render();
+			}
+
+			function duplicateUnit(id) {
+				const index = units.findIndex((u) => u.id === id);
+				units.splice(index + 1, 0, { ...units[index], id: newId() });
+				updateForm();
+				saveAndRender();
+			}
+
+			// Adds a unit, or saves the one being edited in its current place
 			function addUnit() {
 				const t = i18n[lang];
-				const u = { id: Date.now(), type: el("type").value };
+				const index = units.findIndex((u) => u.id === editingId);
+				const u = {
+					id: index >= 0 ? editingId : newId(),
+					type: el("type").value,
+				};
 				for (const k of ["w", "h", "d", "shelves", "drawers"]) {
 					const input = el(k);
 					const n = parseFloat(input.value);
@@ -939,13 +1021,16 @@
 				// Drawers without doors fill the whole front: no room for shelves
 				if (u.drawers && !u.doors) u.shelves = 0;
 
-				showError("");
-				units.push(u);
+				if (index >= 0) units[index] = u;
+				else units.push(u);
 				saveAndRender();
+				stopEdit();
 			}
 
 			function removeUnit(id) {
 				units = units.filter((u) => u.id !== id);
+				if (id === editingId) editingId = null;
+				updateForm();
 				saveAndRender();
 			}
 
@@ -1211,16 +1296,22 @@
 					`<span class="swatch" style="background:${color}"></span>`;
 				el("openBtn").textContent = doorsOpen ? t.closeDoors : t.openDoors;
 
+				// One edit at a time: finish or cancel it first
+				const locked = editingId === null ? "" : " disabled";
 				el("unitsList").innerHTML = units
 					.map(
 						(u, i) => `
-        <div class="unit-item">
+        <div class="unit-item${u.id === editingId ? " editing" : ""}">
           <span class="unit-num">${i + 1}</span>
           <div class="unit-info">
             <div class="unit-head">${t.types[u.type]} - ${ltr(`${u.w}×${u.h}×${u.d}`)} ${t.cm}</div>
             <div class="unit-doors">${swatch(u.color)}${swatch(u.doorColor)}<span>${u.doors ? t.openings[u.opening] : ""}</span></div>
           </div>
-          <button class="del" onclick="removeUnit(${u.id})" title="${t.remove}" aria-label="${t.remove}">×</button>
+          <button class="del" onclick="removeUnit(${u.id})"${locked} title="${t.remove}" aria-label="${t.remove}">×</button>
+          <div class="unit-actions">
+            <button onclick="startEdit(${u.id})"${locked}>${t.edit}</button>
+            <button onclick="duplicateUnit(${u.id})"${locked}>${t.duplicate}</button>
+          </div>
         </div>
       `,
 					)
