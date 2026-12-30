@@ -467,7 +467,7 @@
 						/>
 					</div>
 				</div>
-				<div class="row">
+				<div class="row two">
 					<div>
 						<label id="lblDoors">الأبواب</label>
 						<select id="doors" aria-labelledby="lblDoors">
@@ -480,9 +480,15 @@
 						<label id="lblDrawers">الأدراج</label>
 						<input id="drawers" aria-labelledby="lblDrawers" type="number" value="0" min="0" max="8" />
 					</div>
+				</div>
+				<div class="row two">
 					<div>
 						<label id="lblShelves">الرفوف</label>
 						<input id="shelves" aria-labelledby="lblShelves" type="number" value="1" min="0" max="10" />
+					</div>
+					<div>
+						<label id="lblDividers">الفواصل العمودية</label>
+						<input id="dividers" aria-labelledby="lblDividers" type="number" value="0" min="0" max="8" />
 					</div>
 				</div>
 				<label id="lblOpening">طريقة فتح الأبواب</label>
@@ -673,6 +679,7 @@
 				doors: 0,
 				drawers: 0,
 				shelves: 1,
+				dividers: 0,
 				opening: u.doors === 2 ? "double" : "left",
 				doorColor: u.color,
 				...u,
@@ -785,6 +792,8 @@
 						side: "الجوانب",
 						top: "العلوي/السفلي",
 						shelf: "الرفوف",
+						divider: "الفواصل العمودية",
+						fixedShelf: "رف ثابت (بين الأدراج والأبواب)",
 						back: "الظهر 3 مم",
 						door: "الأبواب",
 						drawerFront: "واجهات الأدراج",
@@ -796,6 +805,11 @@
 					lblDoors: "الأبواب",
 					lblDrawers: "الأدراج",
 					lblShelves: "الرفوف",
+					lblDividers: "الفواصل العمودية",
+					errDividersDrawers:
+						"لا يمكن إضافة فواصل عمودية لوحدة أدراج بدون أبواب.",
+					errDividersWidth:
+						"فواصل كثيرة: يجب أن يكون عرض كل قسم 10 سم على الأقل.",
 					setTitle: "المواد والأسعار",
 					lblAssembly: "طريقة التجميع",
 					optInside: "العلوي/السفلي بين الجوانب",
@@ -908,6 +922,8 @@
 						side: "Joues",
 						top: "Haut/Bas",
 						shelf: "Étagères",
+						divider: "Séparations verticales",
+						fixedShelf: "Tablette fixe (entre tiroirs et portes)",
 						back: "Fond 3 mm",
 						door: "Portes",
 						drawerFront: "Façades de tiroir",
@@ -919,6 +935,11 @@
 					lblDoors: "Portes",
 					lblDrawers: "Tiroirs",
 					lblShelves: "Étagères",
+					lblDividers: "Séparations verticales",
+					errDividersDrawers:
+						"Pas de séparations verticales dans un caisson à tiroirs sans portes.",
+					errDividersWidth:
+						"Trop de séparations : chaque compartiment doit faire au moins 10 cm de large.",
 					setTitle: "Matériaux et prix",
 					lblAssembly: "Assemblage",
 					optInside: "Haut/bas entre les joues",
@@ -1162,7 +1183,7 @@
 			function startEdit(id) {
 				const u = units.find((unit) => unit.id === id);
 				editingId = id;
-				for (const k of ["type", "w", "h", "d", "doors", "drawers", "shelves", "color"])
+				for (const k of ["type", "w", "h", "d", "doors", "drawers", "shelves", "dividers", "color"])
 					el(k).value = u[k];
 				el("doorColor").value = u.doorColor === u.color ? "" : u.doorColor;
 				fillOpenings();
@@ -1195,7 +1216,7 @@
 					id: index >= 0 ? editingId : newId(),
 					type: el("type").value,
 				};
-				for (const k of ["w", "h", "d", "shelves", "drawers"]) {
+				for (const k of ["w", "h", "d", "shelves", "dividers", "drawers"]) {
 					const input = el(k);
 					const n = parseFloat(input.value);
 					if (!(n >= +input.min && n <= +input.max)) {
@@ -1203,7 +1224,7 @@
 						showError(`${label}: ${t.errRange} ${input.min} ${t.to} ${input.max}`);
 						return;
 					}
-					u[k] = k === "shelves" || k === "drawers" ? Math.round(n) : round1(n);
+					u[k] = ["w", "h", "d"].includes(k) ? round1(n) : Math.round(n);
 				}
 				u.doors = +el("doors").value;
 				u.opening = el("opening").value;
@@ -1213,6 +1234,16 @@
 				if (u.drawers && (drawerHeight(u) < 10 || u.d < 30)) {
 					showError(t.errDrawers);
 					return;
+				}
+				if (u.dividers) {
+					if (u.drawers && !u.doors) {
+						showError(t.errDividersDrawers);
+						return;
+					}
+					if (getInterior(u, getSettings().thick / 10).width < 10) {
+						showError(t.errDividersWidth);
+						return;
+					}
 				}
 				// Drawers without doors fill the whole front: no room for shelves
 				if (u.drawers && !u.doors) u.shelves = 0;
@@ -1264,6 +1295,23 @@
 					drawersY: onTop ? u.h - drawersH : 0,
 					doorY: onTop ? 0 : drawersH,
 					doorH: u.h - drawersH,
+				};
+			}
+
+			// Vertical dividers split the inside into equal compartments. Next to
+			// drawers they stop at a fixed shelf that separates both zones.
+			function getInterior(u, T) {
+				const count = u.dividers || 0;
+				const { doorY, doorH } = frontZones(u);
+				const onTop = u.type === "base";
+				const fixedShelf = count > 0 && u.drawers > 0;
+				return {
+					count,
+					width: (u.w - 2 * T - count * T) / (count + 1), // of a compartment
+					y: fixedShelf && !onTop ? doorY + T / 2 : T,
+					height: fixedShelf ? doorH - 1.5 * T : u.h - 2 * T,
+					fixedShelf,
+					fixedShelfY: (onTop ? doorH : doorY) - T / 2,
 				};
 			}
 
@@ -1349,8 +1397,13 @@
 				const topW = inside ? inner : u.w;
 				add("side", sideH, depth, 2, "main", sideH);
 				add("top", topW, depth, 2, "main", topW);
-				const shelfW = inner - SHELF_PLAY;
-				add("shelf", shelfW, depth - SHELF_SETBACK, u.shelves, "main", shelfW);
+				const interior = getInterior(u, T);
+				const shelfW = interior.width - SHELF_PLAY;
+				const shelfQty = u.shelves * (interior.count + 1);
+				add("shelf", shelfW, depth - SHELF_SETBACK, shelfQty, "main", shelfW);
+				const dividerH = interior.height;
+				add("divider", dividerH, depth, interior.count, "main", dividerH);
+				if (interior.fixedShelf) add("fixedShelf", inner, depth, 1, "main", inner);
 				add("back", u.w, u.h, 1, "back");
 
 				const dh = drawerHeight(u);
@@ -1713,6 +1766,9 @@
 							u.color,
 							edge,
 						);
+					const { count, width, y, height } = getInterior(u, T);
+					for (let n = 1; n <= count; n++)
+						rect(n * (width + T), y, T, height, u.color, edge);
 					return;
 				}
 
@@ -1835,10 +1891,20 @@
 					add(topX, y, BACK, u.w - 2 * topX, T, depth, u.color);
 
 				const { drawersY, doorY, doorH } = frontZones(u);
+				const interior = getInterior(u, T);
 				for (let n = 1; n <= u.shelves; n++) {
 					const y = doorY + (doorH * n) / (u.shelves + 1) - T / 2;
-					add(T, y, BACK, u.w - 2 * T, T, depth - SHELF_SETBACK, u.color);
+					for (let c = 0; c <= interior.count; c++) {
+						const x = T + c * (interior.width + T);
+						add(x, y, BACK, interior.width, T, depth - SHELF_SETBACK, u.color);
+					}
 				}
+				for (let n = 1; n <= interior.count; n++) {
+					const x = n * (interior.width + T);
+					add(x, interior.y, BACK, T, interior.height, depth, u.color);
+				}
+				if (interior.fixedShelf)
+					add(T, interior.fixedShelfY, BACK, u.w - 2 * T, T, depth, u.color);
 
 				// Drawers
 				const dh = drawerHeight(u);
