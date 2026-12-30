@@ -1,1 +1,107 @@
-# ELMADI_3D
+# ELMADI 3D
+
+A kitchen planner for carpenters. You describe the cabinets, it draws the kitchen, lists every piece to cut, lays the pieces out on the boards and tells you roughly what it will cost.
+
+It runs in the browser, works on a phone or a computer, and speaks Arabic and French.
+
+![An L-shaped kitchen in ELMADI 3D, with the form on the left and the 3D preview on the right](docs/screenshots/app.png)
+
+## Why it exists
+
+Planning an MDF kitchen usually means a sketch on paper, a calculator, and a cutting list copied out by hand. Change one cabinet and you start again.
+
+Here, you change the cabinet and everything else follows: the drawing, the pieces, the boards and the price.
+
+## What you can do with it
+
+### Start from the shape of the room
+
+Pick a straight, L or U-shaped kitchen, then a worktop: wood, laminate, marble, granite, quartz or stainless steel. For an L or a U, a diagonal cabinet fills each corner, matched to the cabinet next to it.
+
+Walls with nothing on them yet are outlined on the floor, so you can see what is left to fill and add a cabinet right there.
+
+![A U-shaped kitchen with two empty walls outlined on the floor](docs/screenshots/empty-walls.png)
+
+### Build each cabinet the way you would make it
+
+There are base, wall, tall and corner cabinets. For each one you choose:
+
+- the width, height and depth
+- the doors, and how they open: hinged, sliding, or lifting up or down
+- the drawers, shelves and vertical dividers
+- the thickness of the back, or no back at all
+- the height of the legs, visible or hidden behind a plinth
+- one colour for the body and another for the fronts
+
+Fridges, cookers, dishwashers, washing machines, hoods and microwaves come in standard sizes that you can change. They take their place in the drawing but are left out of the cutting list and the cost, since you don't build them.
+
+### Look at it before you cut it
+
+Turn the kitchen around in 3D, zoom in, and open the doors and drawers. If two of them would hit each other in a corner, the app tells you which ones.
+
+![The same kitchen in 3D with its doors and drawers open](docs/screenshots/3d-open.png)
+
+The 2D view shows each wall from the front, with the usual dashed lines for the door openings.
+
+![Front view of the left and back walls](docs/screenshots/2d.png)
+
+The app also spots cabinets that don't reach the worktop, for example next to a dishwasher. You can make them taller in one click, or close the gap with an MDF strip.
+
+### Get the cutting list and the board layout
+
+Every piece is listed with its size and quantity, then placed on 280 × 207 cm boards, grouped by thickness and colour. The layout uses only straight cuts from edge to edge, as on a panel saw, and allows for the width of the blade.
+
+![Pieces laid out on two MDF boards, 91% and 95% used](docs/screenshots/cutting-plan.png)
+
+### Estimate the cost
+
+The estimate covers boards, edge banding, hinges, slides, handles, legs and the worktop, in Moroccan dirhams.
+
+![Cost table with quantities, unit prices and totals](docs/screenshots/cost.png)
+
+**The prices that come with the app are only examples.** Enter your own before you give anyone a quote. Labour, transport and appliances are not included.
+
+### Keep each client separate
+
+Every client has their own kitchen. When you print or save as PDF, the client's name and the date appear at the top.
+
+### Work in Arabic or French
+
+One button switches the whole app, including the right-to-left layout.
+
+![The same kitchen with the interface in Arabic](docs/screenshots/app-ar.png)
+
+## Try it
+
+There is nothing to install or build. Download the project and serve the folder with any local web server:
+
+```bash
+git clone https://github.com/Choaib-ELMADI/elmadi_3d.git
+cd elmadi_3d
+python -m http.server 8000
+```
+
+Then open `http://localhost:8000`. The Live Server extension for VS Code works just as well.
+
+After the first visit the app also works offline. You can install it like a regular app from the browser's menu.
+
+## Good to know
+
+- **Your data stays in your browser.** There is no account and no server. It also means that clearing the browser's data erases your clients, and that they don't follow you to another device.
+- **Check the measurements before you cut.** The app does the arithmetic, but you know your walls, your hardware and your saw.
+- **Some things are simplified.** Diagonal worktop joints are drawn in a basic way, and the special hinges of corner cabinets are priced like ordinary ones.
+
+## Under the hood
+
+The whole app is one HTML file, with plain JavaScript and no libraries. The 3D view is drawn by hand on a canvas and the cutting plans are SVG.
+
+| File | What it does |
+| --- | --- |
+| `index.html` | The whole app: interface, calculations and drawing |
+| `sw.js` | Keeps a copy of the app so it works offline |
+| `manifest.json` | Lets the browser install it like an app |
+| `docs/screenshots/` | The pictures on this page |
+
+## Author
+
+Made by [Choaib ELMADI](https://github.com/Choaib-ELMADI).
