@@ -91,6 +91,29 @@
 					grid-template-columns: 1fr;
 				}
 			}
+			#clientBar {
+				grid-column: 1 / -1;
+				display: grid;
+				grid-template-columns: 1fr 1fr auto auto;
+				gap: 10px;
+				align-items: end;
+			}
+			#clientBar select,
+			#clientBar input,
+			#clientBar button {
+				height: 40px;
+			}
+			button.danger {
+				background: #dc2626;
+			}
+			@media (max-width: 900px) {
+				#clientBar {
+					grid-template-columns: 1fr 1fr;
+				}
+			}
+			#printHead {
+				display: none;
+			}
 			.box {
 				background: #fff;
 				border-radius: 12px;
@@ -322,6 +345,41 @@
 				main {
 					grid-template-columns: 1fr;
 				}
+				body {
+					background: #fff;
+				}
+				main {
+					margin: 0;
+					padding: 0;
+				}
+				.box {
+					padding: 0;
+					box-shadow: none;
+				}
+				h3 {
+					break-after: avoid;
+				}
+				tr,
+				#costTable {
+					break-inside: avoid;
+				}
+				#layouts figcaption {
+					font-size: 12px;
+				}
+				#printHead {
+					display: flex;
+					justify-content: space-between;
+					align-items: center;
+					gap: 20px;
+					padding-bottom: 12px;
+					border-bottom: 2px solid var(--bg);
+					font-size: 16px;
+					line-height: 1.6;
+				}
+				#printHead .brand {
+					direction: ltr;
+					color: var(--text);
+				}
 				canvas {
 					height: 340px;
 				}
@@ -345,6 +403,27 @@
 		</header>
 
 		<main>
+			<section id="clientBar" class="box no-print">
+				<div>
+					<label id="lblClient" for="client">العميل</label>
+					<select id="client" onchange="openClient(+this.value)"></select>
+				</div>
+				<div>
+					<label id="lblClientName" for="clientName">اسم العميل</label>
+					<input id="clientName" type="text" dir="auto" maxlength="80" autocomplete="off" oninput="renameClient(this.value)" />
+				</div>
+				<button onclick="newClient()" id="newClientBtn">+ عميل جديد</button>
+				<button class="danger" onclick="deleteClient()" id="delClientBtn">حذف العميل</button>
+			</section>
+
+			<div id="printHead">
+				<div class="brand"><img src="./favicon.png" alt="" width="44" height="44" />ELMADI 3D</div>
+				<div>
+					<div id="printClient"><span id="prClient">العميل:</span> <strong id="printName" dir="auto"></strong></div>
+					<div><span id="prDate">التاريخ:</span> <strong id="printDate"></strong></div>
+				</div>
+			</div>
+
 			<section class="box no-print">
 				<h3 id="addTitle">إضافة وحدة مطبخ (MDF)</h3>
 				<label id="lblType">النوع</label>
@@ -525,7 +604,7 @@
 				<div id="layouts"></div>
 
 				<h3 id="costTitle">تفاصيل التكلفة</h3>
-				<table>
+				<table id="costTable">
 					<thead>
 						<tr>
 							<th id="thItem">العنصر</th>
@@ -540,7 +619,8 @@
 		</main>
 
 		<script>
-			const STORAGE_KEY = "elmadi_3d_kitchen_v1";
+			const CLIENTS_KEY = "elmadi_3d_clients_v1";
+			const OLD_UNITS_KEY = "elmadi_3d_kitchen_v1"; // single kitchen, before clients
 			const LANG_KEY = "elmadi_3d_lang";
 			let lang = localStorage.getItem(LANG_KEY) === "fr" ? "fr" : "ar";
 			// Last view used: 2D or 3D, and whether the doors are open
@@ -581,22 +661,40 @@
 				"#3f6b4f": "colGreen",
 			};
 
-			// Units saved by older versions have no doors, drawers or shelf count
-			let units = (
-				JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || [
+			const DEMO_UNITS = [
 					{ id: 1, type: "base", w: 80, h: 72, d: 56, color: "#d97706", doors: 2 },
 					{ id: 2, type: "base", w: 60, h: 72, d: 56, color: "#d97706", drawers: 3, shelves: 0 },
 					{ id: 3, type: "upper", w: 80, h: 65, d: 34, color: "#f8fafc", doors: 1, opening: "up" },
 					{ id: 4, type: "column", w: 60, h: 210, d: 58, color: "#64748b", doors: 1, shelves: 4 },
-				]
-			).map((u) => ({
+			];
+
+			// Units saved by older versions have no doors, drawers or shelf count
+			const completeUnit = (u) => ({
 				doors: 0,
 				drawers: 0,
 				shelves: 1,
 				opening: u.doors === 2 ? "double" : "left",
 				doorColor: u.color,
 				...u,
-			}));
+			});
+
+			// Each client has a name and their own units. A kitchen saved before
+			// clients existed becomes the first client's.
+			let clients = JSON.parse(localStorage.getItem(CLIENTS_KEY) || "null") || {
+				list: [
+					{
+						id: 1,
+						name: "",
+						units:
+							JSON.parse(localStorage.getItem(OLD_UNITS_KEY) || "null") ||
+							DEMO_UNITS,
+					},
+				],
+				current: 1,
+			};
+			const currentClient = () =>
+				clients.list.find((c) => c.id === clients.current) || clients.list[0];
+			let units = currentClient().units.map(completeUnit);
 
 			// Opening styles available for each number of doors
 			const OPENINGS = {
@@ -614,6 +712,15 @@
 					dir: "rtl",
 					pageTitle: "ELMADI 3D - حساب وتقطيع المطابخ",
 					langBtn: "Français",
+					lblClient: "العميل",
+					lblClientName: "اسم العميل",
+					namePlaceholder: "مثال: محمد العلوي",
+					noName: "عميل بدون اسم",
+					newClientBtn: "+ عميل جديد",
+					delClientBtn: "حذف العميل",
+					confirmDelete: "هل تريد حذف هذا العميل وجميع وحداته؟",
+					prClient: "العميل:",
+					prDate: "التاريخ:",
 					printBtn: "طباعة",
 					addTitle: "إضافة وحدة مطبخ (MDF)",
 					lblType: "النوع",
@@ -728,6 +835,15 @@
 					dir: "ltr",
 					pageTitle: "ELMADI 3D - Devis et débit cuisine",
 					langBtn: "العربية",
+					lblClient: "Client",
+					lblClientName: "Nom du client",
+					namePlaceholder: "Ex. : Mohammed Alaoui",
+					noName: "Client sans nom",
+					newClientBtn: "+ Nouveau client",
+					delClientBtn: "Supprimer le client",
+					confirmDelete: "Supprimer ce client et tous ses caissons ?",
+					prClient: "Client :",
+					prDate: "Date :",
 					printBtn: "Imprimer",
 					addTitle: "Ajouter un caisson MDF",
 					lblType: "Type",
@@ -845,16 +961,93 @@
 				const t = i18n[lang];
 				document.documentElement.lang = lang;
 				document.documentElement.dir = t.dir;
-				document.title = t.pageTitle;
 				Object.entries(t).forEach(([key, value]) => {
 					const el = document.getElementById(key);
 					if (el && typeof value === "string") el.textContent = value;
 				});
+				showClient();
 				fillColors();
 				fillOpenings();
 				updateForm();
 				render();
 			}
+
+			/* ---------- Clients ---------- */
+
+			function saveClients() {
+				localStorage.setItem(CLIENTS_KEY, JSON.stringify(clients));
+			}
+
+			// Refreshes the client list, the name field and the printed header
+			function showClient() {
+				const t = i18n[lang];
+				const client = currentClient();
+				const name = client.name.trim();
+				el("client").replaceChildren(
+					...clients.list.map(
+						(c, i) =>
+							new Option(
+								c.name.trim() || `${t.noName} ${i + 1}`,
+								c.id,
+								false,
+								c === client,
+							),
+					),
+				);
+				if (el("clientName").value !== client.name)
+					el("clientName").value = client.name;
+				el("clientName").placeholder = t.namePlaceholder;
+
+				el("printClient").hidden = !name;
+				el("printName").textContent = name;
+				const now = new Date();
+				const two = (n) => String(n).padStart(2, "0");
+				el("printDate").textContent = ltr(
+					`${two(now.getDate())}/${two(now.getMonth() + 1)}/${now.getFullYear()}`,
+				);
+				// Browsers suggest the page title as the PDF file name
+				document.title = name ? `${name} - ELMADI 3D` : t.pageTitle;
+			}
+
+			function openClient(id) {
+				clients.current = id;
+				units = currentClient().units.map(completeUnit);
+				pan2D = 0;
+				saveClients();
+				showClient();
+				stopEdit();
+			}
+
+			function renameClient(name) {
+				currentClient().name = name;
+				saveClients();
+				showClient();
+			}
+
+			function newClient() {
+				// Reuse a client that is still blank instead of piling up empty ones
+				let client = clients.list.find((c) => !c.name.trim() && !c.units.length);
+				if (!client) {
+					const id = Math.max(Date.now(), ...clients.list.map((c) => c.id + 1));
+					client = { id, name: "", units: [] };
+					clients.list.push(client);
+				}
+				openClient(client.id);
+				el("clientName").focus();
+			}
+
+			function deleteClient() {
+				const t = i18n[lang];
+				const client = currentClient();
+				const label = el("client").selectedOptions[0].text;
+				if (!confirm(`${t.confirmDelete}\n${label}`)) return;
+				clients.list = clients.list.filter((c) => c !== client);
+				if (!clients.list.length)
+					clients.list.push({ id: Date.now(), name: "", units: [] });
+				openClient(clients.list[0].id);
+			}
+
+			window.addEventListener("beforeprint", showClient);
 
 			function fillSelect(select, options) {
 				const previous = select.value;
@@ -961,6 +1154,9 @@
 					: t.addTitle;
 				el("addBtn").textContent = editing ? t.saveBtn : t.addBtn;
 				el("cancelBtn").hidden = !editing;
+				// Finish or cancel the edit before changing client
+				for (const id of ["client", "newClientBtn", "delClientBtn"])
+					el(id).disabled = editing;
 			}
 
 			function startEdit(id) {
@@ -1035,7 +1231,8 @@
 			}
 
 			function saveAndRender() {
-				localStorage.setItem(STORAGE_KEY, JSON.stringify(units));
+				currentClient().units = units;
+				saveClients();
 				render();
 			}
 
