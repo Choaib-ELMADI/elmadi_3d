@@ -26,6 +26,9 @@
 					-apple-system,
 					sans-serif;
 			}
+			[hidden] {
+				display: none !important;
+			}
 			body {
 				margin: 0;
 				background: #f1f5f9;
@@ -219,8 +222,8 @@
 			}
 			.swatch {
 				flex: none;
-				width: 18px;
-				height: 18px;
+				width: 15px;
+				height: 15px;
 				border: 1px solid #64748b;
 				border-radius: 4px;
 			}
@@ -254,9 +257,12 @@
 			}
 			.stats {
 				display: grid;
-				grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+				grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
 				gap: 10px;
 				margin-top: 12px;
+			}
+			#boardStats {
+				display: contents;
 			}
 			.stat {
 				background: #f8fafc;
@@ -322,11 +328,20 @@
 				font-weight: 700;
 				color: var(--text);
 			}
-			.unit-doors {
-				display: flex;
-				align-items: center;
-				gap: 6px;
+			.unit-hint {
 				margin-top: 4px;
+				font-size: 13px;
+				color: #b45309;
+			}
+			.unit-side {
+				flex: none;
+				display: grid;
+				gap: 6px;
+			}
+			.unit-colors {
+				display: flex;
+				justify-content: center;
+				gap: 4px;
 			}
 			.del {
 				flex: none;
@@ -426,13 +441,28 @@
 
 			<section class="box no-print">
 				<h3 id="addTitle">إضافة وحدة مطبخ (MDF)</h3>
-				<label id="lblType">النوع</label>
-				<select id="type" aria-labelledby="lblType">
-					<option value="base" id="optBase">سفلية</option>
-					<option value="upper" id="optUpper">علوية</option>
-					<option value="column" id="optColumn">عمود</option>
-				</select>
-				<div class="row" style="margin-top: 8px">
+				<div class="row two">
+					<div>
+						<label id="lblType">النوع</label>
+						<select id="type" aria-labelledby="lblType">
+							<option value="base" id="optBase">سفلية</option>
+							<option value="upper" id="optUpper">علوية</option>
+							<option value="column" id="optColumn">عمود</option>
+						</select>
+					</div>
+					<div>
+						<label id="lblBack">سُمك الظهر (مم)</label>
+						<select id="back" aria-labelledby="lblBack">
+							<option>3</option>
+							<option>4</option>
+							<option>16</option>
+							<option>18</option>
+							<option>19</option>
+							<option value="0" id="optNoBack">بدون ظهر</option>
+						</select>
+					</div>
+				</div>
+				<div class="row">
 					<div>
 						<label id="lblW">العرض (سم)</label
 						><input
@@ -470,11 +500,7 @@
 				<div class="row two">
 					<div>
 						<label id="lblDoors">الأبواب</label>
-						<select id="doors" aria-labelledby="lblDoors">
-							<option>0</option>
-							<option selected>1</option>
-							<option>2</option>
-						</select>
+						<input id="doors" aria-labelledby="lblDoors" type="number" value="1" min="0" max="20" />
 					</div>
 					<div>
 						<label id="lblDrawers">الأدراج</label>
@@ -488,7 +514,7 @@
 					</div>
 					<div>
 						<label id="lblDividers">الفواصل العمودية</label>
-						<input id="dividers" aria-labelledby="lblDividers" type="number" value="0" min="0" max="8" />
+						<input id="dividers" aria-labelledby="lblDividers" type="number" value="0" min="0" max="19" />
 					</div>
 				</div>
 				<label id="lblOpening">طريقة فتح الأبواب</label>
@@ -530,8 +556,24 @@
 						<input id="sheetPrice" aria-labelledby="lblPrice" type="number" min="0" />
 					</div>
 					<div>
-						<label id="lblBackPrice">لوح 3 مم (درهم)</label>
-						<input id="backPrice" aria-labelledby="lblBackPrice" type="number" min="0" />
+						<label id="lbl_backPrice"></label>
+						<input id="backPrice" aria-labelledby="lbl_backPrice" type="number" min="0" />
+					</div>
+					<div>
+						<label id="lbl_backPrice4"></label>
+						<input id="backPrice4" aria-labelledby="lbl_backPrice4" type="number" min="0" />
+					</div>
+					<div>
+						<label id="lbl_backPrice16"></label>
+						<input id="backPrice16" aria-labelledby="lbl_backPrice16" type="number" min="0" />
+					</div>
+					<div>
+						<label id="lbl_backPrice18"></label>
+						<input id="backPrice18" aria-labelledby="lbl_backPrice18" type="number" min="0" />
+					</div>
+					<div>
+						<label id="lbl_backPrice19"></label>
+						<input id="backPrice19" aria-labelledby="lbl_backPrice19" type="number" min="0" />
 					</div>
 					<div>
 						<label id="lblEdge">شريط الحافة (درهم/م)</label>
@@ -581,10 +623,7 @@
 						<span id="stSheets">ألواح MDF</span
 						><strong id="sheetsVal">0</strong>
 					</div>
-					<div class="stat">
-						<span id="stBack">ألواح 3 مم (الظهر)</span
-						><strong id="backVal">0</strong>
-					</div>
+					<div id="boardStats"></div>
 					<div class="stat">
 						<span id="stCost">التكلفة التقديرية</span
 						><strong id="costVal"></strong>
@@ -647,7 +686,11 @@
 				assembly: "inside",
 				kerf: 4,
 				sheetPrice: 450,
-				backPrice: 120,
+				backPrice: 120, // 3 mm
+				backPrice4: 120,
+				backPrice16: 450,
+				backPrice18: 450,
+				backPrice19: 450,
 				edgePrice: 5,
 				hingePrice: 10,
 				slidePrice: 50,
@@ -680,6 +723,7 @@
 				drawers: 0,
 				shelves: 1,
 				dividers: 0,
+				back: 3,
 				opening: u.doors === 2 ? "double" : "left",
 				doorColor: u.color,
 				...u,
@@ -703,16 +747,23 @@
 				clients.list.find((c) => c.id === clients.current) || clients.list[0];
 			let units = currentClient().units.map(completeUnit);
 
-			// Opening styles available for each number of doors
-			const OPENINGS = {
-				0: [],
-				1: ["left", "right", "up", "down"],
-				2: ["double", "sliding", "up", "down"],
-			};
+			// Opening styles available for a number of doors
+			const openingsFor = (count) =>
+				count < 1
+					? []
+					: count === 1
+						? ["left", "right", "up", "down"]
+						: ["double", "sliding", "up", "down"];
+
+			// "double" means hinged in facing pairs when there are more than 2 doors
+			const openingName = (opening, count) =>
+				i18n[lang].openings[opening === "double" && count > 2 ? "pairs" : opening];
 
 			// Keeps numbers and Latin text such as "80×72×56" in left-to-right order
 			// inside Arabic text (invisible Unicode isolate characters)
 			const ltr = (s) => `\u2066${s}\u2069`;
+
+			const MIN_SLIDING_WIDTH = 40; // narrower sliding doors are impractical
 
 			const i18n = {
 				ar: {
@@ -747,6 +798,7 @@
 						left: "تفتح لليسار (المفصلات يسارًا)",
 						right: "تفتح لليمين (المفصلات يمينًا)",
 						double: "درفتان (يمين ويسار)",
+						pairs: "درفات متقابلة (يمين ويسار)",
 						up: "تفتح للأعلى",
 						down: "تفتح للأسفل",
 						sliding: "منزلقة",
@@ -777,7 +829,6 @@
 					tab3d: "معاينة 3D",
 					stArea: "المساحة التقريبية",
 					stSheets: "ألواح MDF",
-					stBack: "ألواح 3 مم (الظهر)",
 					stCost: "التكلفة التقديرية",
 					cutTitle: "قائمة التقطيع",
 					thUnit: "الوحدة",
@@ -794,18 +845,21 @@
 						shelf: "الرفوف",
 						divider: "الفواصل العمودية",
 						fixedShelf: "رف ثابت (بين الأدراج والأبواب)",
-						back: "الظهر 3 مم",
+						back: "الظهر",
 						door: "الأبواب",
 						drawerFront: "واجهات الأدراج",
 						drawerSide: "جوانب الأدراج",
 						drawerEnd: "أمام/خلف الأدراج",
-						drawerBottom: "قاع الدرج 3 مم",
+						drawerBottom: "قاع الدرج",
 					},
 					mm: "مم",
 					lblDoors: "الأبواب",
 					lblDrawers: "الأدراج",
 					lblShelves: "الرفوف",
 					lblDividers: "الفواصل العمودية",
+					errDoors: "أبواب كثيرة: يجب ألا يقل عرض أو ارتفاع كل باب عن 10 سم.",
+					errSliding: `الأبواب المنزلقة ضيقة جدًا: يجب ألا يقل عرض كل باب عن ${ltr(MIN_SLIDING_WIDTH)} سم.`,
+					hingeHint: "المفصلات الوسطى بدون دعم. عدد الفواصل العمودية المقترح:",
 					errDividersDrawers:
 						"لا يمكن إضافة فواصل عمودية لوحدة أدراج بدون أبواب.",
 					errDividersWidth:
@@ -815,7 +869,11 @@
 					optInside: "العلوي/السفلي بين الجوانب",
 					optOver: "الجوانب بين العلوي والسفلي",
 					lblKerf: "سُمك المنشار (مم)",
-					lblBackPrice: "لوح 3 مم (درهم)",
+					lblBack: "سُمك الظهر (مم)",
+					optNoBack: "بدون ظهر",
+					forBacks: "الظهر",
+					forDrawers: "الأدراج",
+					backBoard: "لوح الظهر",
 					lblEdge: "شريط الحافة (درهم/م)",
 					lblHinge: "المفصلة (درهم)",
 					lblSlide: "زوج السكك (درهم)",
@@ -830,7 +888,8 @@
 					thUnitPrice: "سعر الوحدة",
 					thTotal: "المجموع",
 					costMain: "ألواح MDF",
-					costBack: "ألواح 3 مم",
+					costBack: "ألواح",
+					costThickBack: "ألواح الظهر",
 					costEdge: "شريط الحافة (م)",
 					costHinges: "المفصلات",
 					costSlides: "السكك (أزواج)",
@@ -838,7 +897,7 @@
 					mdfSheet: "لوح MDF",
 					of: "من",
 					to: "إلى",
-					backSheet: "لوح 3 مم",
+					backSheet: "لوح",
 					used: "مستعمل",
 					errRange: "القيمة من",
 					errDrawers:
@@ -877,6 +936,7 @@
 						left: "À gauche (charnières à gauche)",
 						right: "À droite (charnières à droite)",
 						double: "Double battant (gauche + droite)",
+						pairs: "Battantes par paires (gauche + droite)",
 						up: "Vers le haut (relevable)",
 						down: "Vers le bas (abattante)",
 						sliding: "Coulissante",
@@ -907,7 +967,6 @@
 					tab3d: "Aperçu 3D",
 					stArea: "Surface estimée",
 					stSheets: "Panneaux MDF",
-					stBack: "Panneaux 3 mm (fonds)",
 					stCost: "Coût estimé",
 					cutTitle: "Fiche de débit",
 					thUnit: "Caisson",
@@ -924,18 +983,21 @@
 						shelf: "Étagères",
 						divider: "Séparations verticales",
 						fixedShelf: "Tablette fixe (entre tiroirs et portes)",
-						back: "Fond 3 mm",
+						back: "Fond",
 						door: "Portes",
 						drawerFront: "Façades de tiroir",
 						drawerSide: "Côtés de tiroir",
 						drawerEnd: "Avant/arrière de tiroir",
-						drawerBottom: "Fond de tiroir 3 mm",
+						drawerBottom: "Fond de tiroir",
 					},
 					mm: "mm",
 					lblDoors: "Portes",
 					lblDrawers: "Tiroirs",
 					lblShelves: "Étagères",
 					lblDividers: "Séparations verticales",
+					errDoors: "Trop de portes : chaque porte doit faire au moins 10 cm.",
+					errSliding: `Portes coulissantes trop étroites : chaque porte doit faire au moins ${MIN_SLIDING_WIDTH} cm de large.`,
+					hingeHint: "Charnières du milieu sans support. Séparations verticales conseillées :",
 					errDividersDrawers:
 						"Pas de séparations verticales dans un caisson à tiroirs sans portes.",
 					errDividersWidth:
@@ -945,7 +1007,11 @@
 					optInside: "Haut/bas entre les joues",
 					optOver: "Joues entre le haut et le bas",
 					lblKerf: "Trait de scie (mm)",
-					lblBackPrice: "Panneau 3 mm (MAD)",
+					lblBack: "Épaisseur du fond (mm)",
+					optNoBack: "Sans fond",
+					forBacks: "fonds",
+					forDrawers: "tiroirs",
+					backBoard: "Panneau fond",
 					lblEdge: "Chant (MAD/m)",
 					lblHinge: "Charnière (MAD)",
 					lblSlide: "Paire de coulisses (MAD)",
@@ -960,7 +1026,8 @@
 					thUnitPrice: "Prix unitaire",
 					thTotal: "Total",
 					costMain: "Panneaux MDF",
-					costBack: "Panneaux 3 mm",
+					costBack: "Panneaux",
+					costThickBack: "Panneaux de fond",
 					costEdge: "Chant (m)",
 					costHinges: "Charnières",
 					costSlides: "Coulisses (paires)",
@@ -968,7 +1035,7 @@
 					mdfSheet: "Panneau MDF",
 					of: "sur",
 					to: "à",
-					backSheet: "Panneau 3 mm",
+					backSheet: "Panneau",
 					used: "utilisé",
 					errRange: "valeur de",
 					errDrawers:
@@ -990,6 +1057,7 @@
 				fillColors();
 				fillOpenings();
 				updateForm();
+				showError(formError);
 				render();
 			}
 
@@ -1086,11 +1154,12 @@
 			}
 
 			function fillOpenings() {
-				const names = i18n[lang].openings;
-				const allowed = OPENINGS[el("doors").value];
+				const count = Math.round(parseFloat(el("doors").value));
+				if (Number.isNaN(count)) return; // field being retyped
+				const allowed = openingsFor(count);
 				fillSelect(
 					el("opening"),
-					allowed.length ? allowed.map((o) => [o, names[o]]) : [["", "-"]],
+					allowed.length ? allowed.map((o) => [o, openingName(o, count)]) : [["", "-"]],
 				);
 				el("opening").disabled = !allowed.length;
 			}
@@ -1156,8 +1225,12 @@
 
 			/* ---------- Units ---------- */
 
-			function showError(message) {
-				el("formError").textContent = message;
+			// Takes a function of the texts, so that the message on screen follows
+			// the language when it changes. No argument clears the message.
+			let formError = null;
+			function showError(message = null) {
+				formError = message;
+				el("formError").textContent = message ? message(i18n[lang]) : "";
 			}
 
 			let editingId = null; // unit being edited, or null when adding
@@ -1183,12 +1256,12 @@
 			function startEdit(id) {
 				const u = units.find((unit) => unit.id === id);
 				editingId = id;
-				for (const k of ["type", "w", "h", "d", "doors", "drawers", "shelves", "dividers", "color"])
+				for (const k of ["type", "w", "h", "d", "doors", "drawers", "shelves", "dividers", "back", "color"])
 					el(k).value = u[k];
 				el("doorColor").value = u.doorColor === u.color ? "" : u.doorColor;
 				fillOpenings();
 				if (u.doors) el("opening").value = u.opening;
-				showError("");
+				showError();
 				updateForm();
 				render();
 				el("addTitle").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -1196,7 +1269,7 @@
 
 			function stopEdit() {
 				editingId = null;
-				showError("");
+				showError();
 				updateForm();
 				render();
 			}
@@ -1216,32 +1289,43 @@
 					id: index >= 0 ? editingId : newId(),
 					type: el("type").value,
 				};
-				for (const k of ["w", "h", "d", "shelves", "dividers", "drawers"]) {
+				for (const k of ["w", "h", "d", "doors", "shelves", "dividers", "drawers"]) {
 					const input = el(k);
 					const n = parseFloat(input.value);
 					if (!(n >= +input.min && n <= +input.max)) {
-						const label = el(input.getAttribute("aria-labelledby")).textContent;
-						showError(`${label}: ${t.errRange} ${input.min} ${t.to} ${input.max}`);
+						const label = input.getAttribute("aria-labelledby");
+						showError(
+							(t) => `${t[label]}: ${t.errRange} ${input.min} ${t.to} ${input.max}`,
+						);
 						return;
 					}
 					u[k] = ["w", "h", "d"].includes(k) ? round1(n) : Math.round(n);
 				}
-				u.doors = +el("doors").value;
+				u.back = +el("back").value;
 				u.opening = el("opening").value;
 				u.color = el("color").value;
 				u.doorColor = el("doorColor").value || u.color;
 
 				if (u.drawers && (drawerHeight(u) < 10 || u.d < 30)) {
-					showError(t.errDrawers);
+					showError((t) => t.errDrawers);
+					return;
+				}
+				const [door] = getDoors(u);
+				if (door && Math.min(door.w, door.h) < 10) {
+					showError((t) => t.errDoors);
+					return;
+				}
+				if (door && door.side === "sliding" && door.w < MIN_SLIDING_WIDTH) {
+					showError((t) => t.errSliding);
 					return;
 				}
 				if (u.dividers) {
 					if (u.drawers && !u.doors) {
-						showError(t.errDividersDrawers);
+						showError((t) => t.errDividersDrawers);
 						return;
 					}
 					if (getInterior(u, getSettings().thick / 10).width < 10) {
-						showError(t.errDividersWidth);
+						showError((t) => t.errDividersWidth);
 						return;
 					}
 				}
@@ -1269,7 +1353,19 @@
 
 			/* ---------- Cutting calculations (cm) ---------- */
 
-			const BACK = 0.3; // back and drawer-bottom thickness
+			// Boards bought apart from the main MDF, by thickness (mm)
+			const BOARD_PRICES = {
+				3: "backPrice",
+				4: "backPrice4",
+				16: "backPrice16",
+				18: "backPrice18",
+				19: "backPrice19",
+			};
+			const isThin = (mm) => mm <= 4;
+			// Thickness of the back in mm, 0 without a back
+			const backOf = (u) => u.back ?? 3;
+			// Drawer bottoms use the same thin board as the back, or 3 mm
+			const drawerBottomOf = (u) => (backOf(u) === 4 ? 4 : 3);
 			const FRONT_GAP = 0.3; // gap between two fronts
 			const SHELF_PLAY = 0.2; // total side play of a shelf
 			const SHELF_SETBACK = 2;
@@ -1331,10 +1427,15 @@
 						door.handle = [u.w * 0.35, y, u.w * 0.65, y];
 					} else {
 						const sliding = opening === "sliding";
-						const w = sliding ? (u.w + SLIDING_OVERLAP) / 2 : u.w / u.doors;
+						const overlap = sliding ? SLIDING_OVERLAP : 0;
+						const w = (u.w + (u.doors - 1) * overlap) / u.doors;
 						const side =
-							opening === "double" ? (n === 0 ? "left" : "right") : opening;
-						const x = n === 0 ? 0 : u.w - w;
+							opening === "double"
+								? n % 2 || n === u.doors - 1
+									? "right"
+									: "left"
+								: opening;
+						const x = n * (w - overlap);
 						door = { side, x, y: doorY, w, h: doorH };
 						const len = Math.min(16, doorH * 0.4);
 						const mid = (doorH - len) / 2;
@@ -1354,7 +1455,7 @@
 				const count = { hinges: 0, stays: 0, slidingKits: 0 };
 				getDoors(u).forEach((door) => {
 					if (door.side === "sliding") {
-						count.slidingKits = 1; // one kit per cabinet
+						count.slidingKits = Math.ceil(u.doors / 2); // one kit per pair
 					} else if (door.side === "up" || door.side === "down") {
 						count.hinges += hingesPerDoor(door.w);
 						count.stays++;
@@ -1363,6 +1464,14 @@
 					}
 				});
 				return count;
+			}
+
+			// Facing pairs of doors need a vertical panel behind each middle hinge.
+			// Returns the number of dividers that provides it, or 0 if all is well.
+			function missingDividers(u) {
+				if (u.opening !== "double" || u.doors < 3) return 0;
+				const parts = u.doors % 2 ? u.doors : u.doors / 2;
+				return (u.dividers + 1) % parts ? parts - 1 : 0;
 			}
 
 			// Based on the length of the hinged edge
@@ -1374,7 +1483,8 @@
 			// Fronts are overlaid and come in addition to the depth.
 			function getPieces(u, s) {
 				const T = s.thick / 10;
-				const depth = u.d - BACK;
+				const back = backOf(u);
+				const depth = u.d - back / 10;
 				const inner = u.w - 2 * T;
 				const inside = s.assembly === "inside";
 				const pieces = [];
@@ -1392,6 +1502,7 @@
 						});
 				};
 
+				// "mat" is "main" or the thickness of a separate board;
 				// "edge" is the banded length of one piece
 				const sideH = inside ? u.h : u.h - 2 * T;
 				const topW = inside ? inner : u.w;
@@ -1404,7 +1515,8 @@
 				const dividerH = interior.height;
 				add("divider", dividerH, depth, interior.count, "main", dividerH);
 				if (interior.fixedShelf) add("fixedShelf", inner, depth, 1, "main", inner);
-				add("back", u.w, u.h, 1, "back");
+				// a back as thick as the carcass comes from the same boards
+				if (back) add("back", u.w, u.h, 1, back === s.thick ? "main" : back);
 
 				const dh = drawerHeight(u);
 				if (u.doors) {
@@ -1422,7 +1534,7 @@
 					const boxH = Math.min(20, dh - 4);
 					add("drawerSide", boxL, boxH, 2 * u.drawers);
 					add("drawerEnd", boxW - 2 * T, boxH, 2 * u.drawers);
-					add("drawerBottom", boxW, boxL, u.drawers, "back");
+					add("drawerBottom", boxW, boxL, u.drawers, drawerBottomOf(u));
 				}
 				return pieces;
 			}
@@ -1542,6 +1654,14 @@
 				const money = (n) =>
 					`${n.toLocaleString(lang === "ar" ? "ar-MA" : "fr-MA", { maximumFractionDigits: 2 })} ${t.currency}`;
 
+				const mmName = (mm) => `${ltr(mm)} ${t.mm}`;
+				const partName = (part, u) =>
+					t.parts[part] +
+					(part === "back"
+						? ` ${mmName(backOf(u))}`
+						: part === "drawerBottom"
+							? ` ${mmName(drawerBottomOf(u))}`
+							: "");
 				const swatch = (color) =>
 					`<span class="swatch" style="background:${color}"></span>`;
 				el("openBtn").textContent = doorsOpen ? t.closeDoors : t.openDoors;
@@ -1552,10 +1672,15 @@
 					.map(
 						(u, i) => `
         <div class="unit-item${u.id === editingId ? " editing" : ""}">
-          <span class="unit-num">${i + 1}</span>
+          <div class="unit-side">
+            <span class="unit-num">${i + 1}</span>
+            <div class="unit-colors">${swatch(u.color)}${swatch(u.doorColor)}</div>
+          </div>
           <div class="unit-info">
             <div class="unit-head">${t.types[u.type]} - ${ltr(`${u.w}×${u.h}×${u.d}`)} ${t.cm}</div>
-            <div class="unit-doors">${swatch(u.color)}${swatch(u.doorColor)}<span>${u.doors ? t.openings[u.opening] : ""}</span></div>
+            ${u.doors ? `<div>${ltr(u.doors)} - ${openingName(u.opening, u.doors)}</div>` : ""}
+            <div>${backOf(u) ? partName("back", u) : t.optNoBack}</div>
+            ${missingDividers(u) ? `<div class="unit-hint">${t.hingeHint} ${ltr(missingDividers(u))}</div>` : ""}
           </div>
           <button class="del" onclick="removeUnit(${u.id})"${locked} title="${t.remove}" aria-label="${t.remove}">×</button>
           <div class="unit-actions">
@@ -1568,6 +1693,12 @@
 					.join("") || `<p class="placeholder">${t.noUnits}</p>`;
 
 				const rows = [];
+				// thickness -> number of sheets, and whether backs are cut from them
+				const boards = new Map();
+				const board = (mm) => {
+					if (!boards.has(mm)) boards.set(mm, { sheets: 0, forBacks: false });
+					return boards.get(mm);
+				};
 				const groups = new Map(); // one group per sheet material
 				let areaM2 = 0;
 				let edgeCm = 0;
@@ -1581,12 +1712,15 @@
 					const name = `${ltr(`#${i + 1}`)} (${t.types[u.type]})`;
 					getPieces(u, s).forEach((p) => {
 						rows.push(
-							`<tr class="${i % 2 ? "alt" : ""}"><th scope="row">${name}</th><td>${t.parts[p.part]}${p.part === "door" ? `<br><small>${t.openings[u.opening]}</small>` : ""}</td><td>${ltr(`${p.a} × ${p.b}`)}</td><td>${p.qty}</td></tr>`,
+							`<tr class="${i % 2 ? "alt" : ""}"><th scope="row">${name}</th><td>${partName(p.part, u)}${p.part === "door" ? `<br><small>${openingName(u.opening, u.doors)}</small>` : ""}</td><td>${ltr(`${p.a} × ${p.b}`)}</td><td>${p.qty}</td></tr>`,
 						);
 						areaM2 += (p.a * p.b * p.qty) / 10000;
 						edgeCm += p.edge * p.qty;
 
-						const key = p.mat === "back" ? "back" : p.color;
+						const separate = p.mat !== "main";
+						if (separate && p.part === "back") board(p.mat).forBacks = true;
+						const color = separate && isThin(p.mat) ? "" : p.color;
+						const key = `${p.mat} ${color}`;
 						if (!groups.has(key)) groups.set(key, []);
 						for (let n = 0; n < p.qty; n++)
 							groups.get(key).push({ a: p.a, b: p.b, unit: i + 1 });
@@ -1603,18 +1737,18 @@
 				el("noCut").hidden = rows.length > 0;
 
 				let mainSheets = 0;
-				let backSheets = 0;
 				const oversize = [];
 				const layouts = [];
 				groups.forEach((items, key) => {
 					const packed = packSheets(items, s.kerf);
 					oversize.push(...packed.oversize);
-					if (key === "back") backSheets += packed.sheets.length;
-					else mainSheets += packed.sheets.length;
-					const material =
-						key === "back"
-							? t.backSheet
-							: `${t.mdfSheet} (${ltr(s.thick)} ${t.mm}) - ${t[COLOR_NAMES[key]] || key}`;
+					const [mat, color] = key.split(" ");
+					if (mat === "main") mainSheets += packed.sheets.length;
+					else board(+mat).sheets += packed.sheets.length;
+					const mm = mmName(mat === "main" ? s.thick : mat);
+					const material = color
+						? `${t.mdfSheet} (${mm}) - ${t[COLOR_NAMES[color]] || color}`
+						: `${t.backSheet} ${mm}`;
 					packed.sheets.forEach((sheet, n) => {
 						const used = sheet.placed.reduce(
 							(sum, { item }) => sum + item.a * item.b,
@@ -1633,9 +1767,17 @@
 					: "";
 
 				const edgeM = Math.ceil(edgeCm / 100);
+				if (!units.length) board(3); // keep the usual box on an empty project
+				const usedBoards = [...boards].sort(([a], [b]) => a - b);
+				const boardName = (mm) =>
+					`${isThin(mm) ? t.costBack : t.costThickBack} ${mmName(mm)}`;
 				const costs = [
 					[t.costMain, mainSheets, s.sheetPrice],
-					[t.costBack, backSheets, s.backPrice],
+					...usedBoards.map(([mm, { sheets }]) => [
+						boardName(mm),
+						sheets,
+						s[BOARD_PRICES[mm]],
+					]),
 					[t.costEdge, edgeM, s.edgePrice],
 					[t.costHinges, hinges, s.hingePrice],
 					[t.costStays, stays, s.stayPrice],
@@ -1654,7 +1796,19 @@
 				el("areaVal").textContent = `${areaM2.toFixed(2)} ${t.m2}`;
 				el("stSheets").textContent = `${t.stSheets} (${ltr(s.thick)} ${t.mm})`;
 				el("sheetsVal").textContent = mainSheets;
-				el("backVal").textContent = backSheets;
+				el("boardStats").innerHTML = usedBoards
+					.map(([mm, { sheets, forBacks }]) => {
+						const use = forBacks || !units.length ? t.forBacks : t.forDrawers;
+						const label = isThin(mm) ? `${boardName(mm)} (${use})` : boardName(mm);
+						return `<div class="stat"><span>${label}</span><strong>${sheets}</strong></div>`;
+					})
+					.join("");
+				// Ask only for the prices of the boards this project uses
+				Object.entries(BOARD_PRICES).forEach(([mm, id]) => {
+					const label = isThin(+mm) ? t.backSheet : t.backBoard;
+					el(`lbl_${id}`).textContent = `${label} ${mmName(mm)} (${t.currency})`;
+					el(id).parentElement.hidden = !boards.has(+mm);
+				});
 				el("costVal").textContent = money(total);
 
 				drawCanvas();
@@ -1785,7 +1939,10 @@
 					);
 				}
 
-				getDoors(u).forEach((door, n) => {
+				const doors = getDoors(u).map((door, n) => [door, n]);
+				// sliding doors: those on the front track are drawn last
+				if (u.opening === "sliding") doors.sort((a, b) => (a[1] % 2) - (b[1] % 2));
+				doors.forEach(([door, n]) => {
 					const { x, y, w, h, side } = door;
 					rect(x, y, w, h, u.doorColor);
 					const corner = (i, j) => at(x + i * w, y + j * h);
@@ -1881,14 +2038,16 @@
 
 				// Carcass
 				const inside = s.assembly === "inside";
-				const depth = u.d - BACK;
+				const back = backOf(u) / 10;
+				const bottom = drawerBottomOf(u) / 10;
+				const depth = u.d - back;
 				const sideY = inside ? 0 : T;
 				const topX = inside ? T : 0;
-				add(0, 0, 0, u.w, u.h, BACK, u.color);
+				if (back) add(0, 0, 0, u.w, u.h, back, u.color);
 				for (const x of [0, u.w - T])
-					add(x, sideY, BACK, T, u.h - 2 * sideY, depth, u.color);
+					add(x, sideY, back, T, u.h - 2 * sideY, depth, u.color);
 				for (const y of [0, u.h - T])
-					add(topX, y, BACK, u.w - 2 * topX, T, depth, u.color);
+					add(topX, y, back, u.w - 2 * topX, T, depth, u.color);
 
 				const { drawersY, doorY, doorH } = frontZones(u);
 				const interior = getInterior(u, T);
@@ -1896,15 +2055,15 @@
 					const y = doorY + (doorH * n) / (u.shelves + 1) - T / 2;
 					for (let c = 0; c <= interior.count; c++) {
 						const x = T + c * (interior.width + T);
-						add(x, y, BACK, interior.width, T, depth - SHELF_SETBACK, u.color);
+						add(x, y, back, interior.width, T, depth - SHELF_SETBACK, u.color);
 					}
 				}
 				for (let n = 1; n <= interior.count; n++) {
 					const x = n * (interior.width + T);
-					add(x, interior.y, BACK, T, interior.height, depth, u.color);
+					add(x, interior.y, back, T, interior.height, depth, u.color);
 				}
 				if (interior.fixedShelf)
-					add(T, interior.fixedShelfY, BACK, u.w - 2 * T, T, depth, u.color);
+					add(T, interior.fixedShelfY, back, u.w - 2 * T, T, depth, u.color);
 
 				// Drawers
 				const dh = drawerHeight(u);
@@ -1915,9 +2074,9 @@
 						const x = T + SLIDE_SPACE / 2;
 						const w = u.w - 2 * x;
 						const boxH = Math.min(20, dh - 4);
-						add(x, y + 2, u.d, w, BACK, pull, u.color);
+						add(x, y + 2, u.d, w, bottom, pull, u.color);
 						for (const sx of [x, x + w - T])
-							add(sx, y + 2 + BACK, u.d, T, boxH, pull, u.color);
+							add(sx, y + 2 + bottom, u.d, T, boxH, pull, u.color);
 					}
 					const z = u.d + pull;
 					const hy = y + dh * 0.75;
@@ -1942,8 +2101,10 @@
 						});
 
 					if (side === "sliding") {
-						const px = open ? 0 : x; // the front door slides over the other
-						const pz = z + n * T;
+						// two tracks: doors on the front one slide over their neighbor
+						const front = n % 2;
+						const px = open && front ? x - (w - SLIDING_OVERLAP) : x;
+						const pz = z + front * T;
 						put(px, y + g, pz, w, h - 2 * g, T, [0, 0, 1], (i, j) => [
 							px + i,
 							y + j,
@@ -2166,7 +2327,7 @@
 			window.addEventListener("resize", drawCanvas);
 
 			loadSettings();
-			el("doors").addEventListener("change", fillOpenings);
+			el("doors").addEventListener("input", fillOpenings);
 			applyLang();
 			setMode(mode);
 
