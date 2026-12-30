@@ -454,6 +454,10 @@
 			</div>
 
 			<section class="box no-print">
+				<div class="tabs">
+					<button id="typesMdf" onclick="setKind(false)"></button>
+					<button id="typesAppliance" onclick="setKind(true)"></button>
+				</div>
 				<h3 id="addTitle">إضافة وحدة مطبخ (MDF)</h3>
 				<div class="row two">
 					<div id="typeField">
@@ -879,8 +883,8 @@
 					printBtn: "طباعة",
 					addTitle: "إضافة وحدة مطبخ (MDF)",
 					lblType: "النوع",
-					typesMdf: "وحدات MDF",
-					typesAppliance: "أجهزة كهرومنزلية",
+					typesMdf: "وحدة MDF",
+					typesAppliance: "جهاز كهرومنزلي",
 					addApplianceTitle: "إضافة جهاز كهرومنزلي",
 					addApplianceBtn: "+ إضافة الجهاز",
 					editApplianceTitle: "تعديل الجهاز",
@@ -1031,7 +1035,7 @@
 					printBtn: "Imprimer",
 					addTitle: "Ajouter un caisson MDF",
 					lblType: "Type",
-					typesMdf: "Caissons MDF",
+					typesMdf: "Caisson MDF",
 					typesAppliance: "Électroménager",
 					addApplianceTitle: "Ajouter un appareil",
 					addApplianceBtn: "+ Ajouter l'appareil",
@@ -1272,16 +1276,22 @@
 				if (options.some(([value]) => value === previous)) select.value = previous;
 			}
 
-			function fillTypes() {
-				const t = i18n[lang];
-				const select = el("type");
-				const previous = select.value || "base";
-				const group = (label, types) =>
-					`<optgroup label="${label}">${types.map((k) => `<option value="${k}">${t.types[k]}</option>`).join("")}</optgroup>`;
-				select.innerHTML =
-					group(t.typesMdf, CABINET_TYPES) +
-					group(t.typesAppliance, Object.keys(APPLIANCES));
-				select.value = previous;
+			// The list holds only cabinets or only appliances, whichever "type" is
+			function fillTypes(type = el("type").value || "base") {
+				const types = type in APPLIANCES ? Object.keys(APPLIANCES) : CABINET_TYPES;
+				fillSelect(
+					el("type"),
+					types.map((k) => [k, i18n[lang].types[k]]),
+				);
+				el("type").value = type;
+			}
+
+			// Buttons above the form; each comes back to the last type chosen there
+			const lastType = { mdf: "base", appliance: "fridge" };
+			function setKind(appliance) {
+				if (appliance === formType in APPLIANCES) return;
+				fillTypes(lastType[appliance ? "appliance" : "mdf"]);
+				changeType();
 			}
 
 			// Appliances start at their standard size. Going back to a cabinet brings
@@ -1400,6 +1410,9 @@
 				const editing = index >= 0;
 				formType = el("type").value;
 				const appliance = APPLIANCES[formType];
+				lastType[appliance ? "appliance" : "mdf"] = formType;
+				el("typesMdf").classList.toggle("active", !appliance);
+				el("typesAppliance").classList.toggle("active", !!appliance);
 				document
 					.querySelectorAll(".mdf-only")
 					.forEach((e) => (e.hidden = !!appliance));
@@ -1424,7 +1437,7 @@
 			function startEdit(id) {
 				const u = units.find((unit) => unit.id === id);
 				editingId = id;
-				el("type").value = u.type;
+				fillTypes(u.type);
 				changeType(); // remembers the cabinet size typed so far
 				if (isAppliance(u)) {
 					SIZES.forEach((k) => (el(k).value = u[k]));
