@@ -404,17 +404,26 @@
 			#aluView {
 				display: grid;
 				grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+				align-content: safe center;
 				gap: 16px;
+				height: clamp(360px, 68vh, 720px); /* same as the kitchen preview */
 				padding: 16px;
+				overflow-y: auto;
 				border: 1px solid var(--border);
 				border-radius: 10px;
 				background: #f8fafc;
 			}
-			/* as tall as the kitchen preview, with the padding and border around it */
+			#aluView.pan {
+				cursor: grab;
+				user-select: none;
+			}
+			#aluView.pan:active {
+				cursor: grabbing;
+			}
 			#aluView .placeholder {
 				display: grid;
 				place-content: center;
-				min-height: calc(clamp(360px, 68vh, 720px) - 34px);
+				min-height: calc(clamp(360px, 68vh, 720px) - 34px); /* fills the box */
 			}
 			#aluView figure,
 			#barLayouts figure {
@@ -435,7 +444,7 @@
 			#aluView svg {
 				display: block;
 				width: 100%;
-				height: 340px;
+				height: min(340px, clamp(360px, 68vh, 720px) - 66px); /* one fits whole */
 			}
 			#barLayouts {
 				display: grid;
@@ -564,8 +573,12 @@
 				canvas {
 					height: 340px;
 				}
-				#aluView .placeholder {
-					min-height: 306px;
+				#aluView {
+					height: auto;
+					overflow: visible;
+				}
+				#aluView svg {
+					height: 340px;
 				}
 				#layouts {
 					grid-template-columns: repeat(2, 1fr);
@@ -2280,6 +2293,7 @@
 				saveClients();
 				showClient();
 				stopEdit();
+				el("aluView").scrollTop = 0;
 			}
 
 			function renameClient(name) {
@@ -3186,6 +3200,7 @@
 				else items.push(a);
 				saveAndRender();
 				stopAluEdit();
+				revealAlu(a.id);
 			}
 
 			function startAluEdit(id) {
@@ -3214,6 +3229,18 @@
 				const next = Math.max(Date.now(), ...items.map((a) => a.id + 1));
 				items.splice(index + 1, 0, { ...items[index], id: next });
 				saveAndRender();
+				revealAlu(next);
+			}
+
+			// Scroll the preview just enough to show a door or window
+			function revealAlu(id) {
+				const view = el("aluView");
+				const figure = view.children[aluItems().findIndex((a) => a.id === id)];
+				const [box, item] = [view, figure].map((e) => e.getBoundingClientRect());
+				const margin = 16;
+				if (item.top < box.top + margin) view.scrollTop += item.top - box.top - margin;
+				else if (item.bottom > box.bottom - margin)
+					view.scrollTop += item.bottom - box.bottom + margin;
 			}
 
 			function removeAlu(id) {
@@ -3997,6 +4024,8 @@
 				const alu = aluItems().length > 0;
 				el("viewer").hidden = printing ? alu && !units.length : mode === "alu";
 				el("aluView").hidden = printing ? !alu : mode !== "alu";
+				const view = el("aluView");
+				view.classList.toggle("pan", view.scrollHeight > view.clientHeight);
 				if (el("viewer").hidden) return;
 				const c = el("view");
 				// Match the canvas to its on-screen size to avoid distortion
@@ -5023,6 +5052,25 @@
 				if (e.timeStamp - lastClick < 700) return; // two quick clicks on doors
 				resetView();
 				drawCanvas();
+			});
+
+			// Drag the aluminium preview with the mouse. Fingers scroll it already.
+			el("aluView").addEventListener("pointerdown", (e) => {
+				const view = el("aluView");
+				// the scrollbar is on the left in Arabic, and clientLeft includes it
+				const x = e.clientX - view.getBoundingClientRect().left - view.clientLeft;
+				const onScrollbar = x < 0 || x >= view.clientWidth;
+				if (e.pointerType !== "mouse" || e.button !== 0 || onScrollbar) return;
+				const start = e.clientY + view.scrollTop;
+				const move = (now) => (view.scrollTop = start - now.clientY);
+				const stop = () => {
+					window.removeEventListener("pointermove", move);
+					window.removeEventListener("pointerup", stop);
+					window.removeEventListener("pointercancel", stop);
+				};
+				window.addEventListener("pointermove", move);
+				window.addEventListener("pointerup", stop);
+				window.addEventListener("pointercancel", stop);
 			});
 
 			window.addEventListener("resize", drawCanvas);
