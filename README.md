@@ -16,7 +16,7 @@ Here, you change the cabinet and everything else follows: the drawing, the piece
 
 ### Start from the shape of the room
 
-Pick a straight, L or U-shaped kitchen, then a worktop: wood, laminate, marble, granite, quartz or stainless steel. For an L or a U, you can put a diagonal cabinet in each corner.
+Pick a straight, L or U-shaped kitchen, then a worktop: wood, laminate, marble, granite, quartz or stainless steel. For an L or a U, you can put a cabinet in each corner: a diagonal one, or a normal closed one that follows the L.
 
 Walls with nothing on them yet are outlined on the floor, so you can see what is left to fill and add a cabinet right there.
 

@@ -753,6 +753,10 @@
 					<label id="lblWall"></label>
 					<select id="wall" aria-labelledby="lblWall"></select>
 				</div>
+				<div id="cornerStyleField" style="margin-bottom: 10px" hidden>
+					<label id="lblCornerStyle"></label>
+					<select id="cornerStyle" aria-labelledby="lblCornerStyle" onchange="changeCornerStyle()"></select>
+				</div>
 				<img id="appliancePic" alt="" hidden />
 				<div class="row two mdf-only not-corner">
 					<div>
@@ -764,7 +768,7 @@
 						<input id="drawers" aria-labelledby="lblDrawers" type="number" value="0" min="0" max="8" />
 					</div>
 				</div>
-				<div class="row two mdf-only">
+				<div id="shelvesRow" class="row two mdf-only">
 					<div>
 						<label id="lblShelves">الرفوف</label>
 						<input id="shelves" aria-labelledby="lblShelves" type="number" value="1" min="0" max="10" />
@@ -1180,6 +1184,10 @@
 			];
 
 			// Units saved by older versions have no doors, drawers or shelf count
+			// A corner cabinet is diagonal, with one door at 45°, or square: a closed L
+			// with a narrow front on each side of the inside corner
+			const isSquare = (u) => u.type === "corner" && u.cornerStyle === "square";
+
 			const completeUnit = (u) => ({
 				doors: 0,
 				drawers: 0,
@@ -1193,6 +1201,8 @@
 				opening: u.doors === 2 ? "double" : "left",
 				doorColor: u.color,
 				...u,
+				// a square corner is closed
+				...(isSquare(u) && { doors: 0, shelves: 0, opening: "" }),
 			});
 
 			// Each client has a name and their own units. A kitchen saved before
@@ -1261,7 +1271,12 @@
 					cornerName: "الزاوية",
 					corners: { left: "الزاوية اليسرى", right: "الزاوية اليمنى" },
 					cutCorner: "قص زاوية",
+					cutNotch: "قص مربع من الزاوية",
+					lblCornerStyle: "شكل الزاوية",
+					cornerStyles: { diagonal: "مائلة (باب واحد)", square: "عادية 90° (مغلقة بدون أبواب)" },
+					cornerTypes: { diagonal: "زاوية مائلة (سفلية)", square: "زاوية عادية (سفلية)" },
 					triangle: "مثلث",
+					errSquare: "الزاوية العادية: يجب أن يكون العرض أكبر من العمق بـ 5 سم على الأقل.",
 					errCorner: "وحدة الزاوية: يجب أن يكون العرض أكبر من العمق بـ 25 سم على الأقل.",
 					errCornerShape: "اختر أولاً شكل المطبخ L أو U لإضافة وحدة زاوية.",
 					errCornerTaken: "توجد وحدة زاوية في هذه الزاوية.",
@@ -1401,7 +1416,7 @@
 						base: "سفلية",
 						upper: "علوية",
 						column: "عمود",
-						corner: "زاوية مائلة (سفلية)",
+						corner: "زاوية (سفلية)",
 						fridge: "ثلاجة",
 						fridgeWide: "ثلاجة أمريكية",
 						cooker: "فرن وموقد",
@@ -1511,7 +1526,12 @@
 					cornerName: "Angle",
 					corners: { left: "Angle gauche", right: "Angle droit" },
 					cutCorner: "coin coupé",
+					cutNotch: "angle à découper",
+					lblCornerStyle: "Forme de l'angle",
+					cornerStyles: { diagonal: "Diagonal (1 porte)", square: "Normal à 90° (fermé, sans porte)" },
+					cornerTypes: { diagonal: "Angle diagonal (bas)", square: "Angle normal (bas)" },
 					triangle: "triangle",
+					errSquare: "Angle normal : la largeur doit dépasser la profondeur d'au moins 5 cm.",
 					errCorner: "Caisson d'angle : la largeur doit dépasser la profondeur d'au moins 25 cm.",
 					errCornerShape: "Choisissez d'abord une cuisine en L ou en U pour ajouter un caisson d'angle.",
 					errCornerTaken: "Il y a déjà un caisson dans cet angle.",
@@ -1651,7 +1671,7 @@
 						base: "Bas",
 						upper: "Haut",
 						column: "Colonne",
-						corner: "Angle diagonal (bas)",
+						corner: "Angle (bas)",
 						fridge: "Réfrigérateur",
 						fridgeWide: "Réfrigérateur américain",
 						cooker: "Cuisinière",
@@ -2029,6 +2049,10 @@
 
 			// Units that the worktop passes over
 			const isLow = (u) => u.type === "base" || u.type === "corner";
+			const typeName = (u) =>
+				u.type === "corner"
+					? i18n[lang].cornerTypes[isSquare(u) ? "square" : "diagonal"]
+					: i18n[lang].types[u.type];
 			const isCounter = (u) => isLow(u) || !!APPLIANCES[u.type]?.under;
 
 			// Height of the counter, under the worktop: the top of the highest low unit
@@ -2112,6 +2136,8 @@
 
 			function legsOf(u) {
 				if (!feetOf(u)) return 0;
+				// a narrow square corner stands on its three outer corners and the inside one
+				if (isSquare(u)) return u.w - u.d < 25 ? 4 : 6;
 				return u.type === "corner" ? 5 : 2 + 2 * Math.ceil(u.w / 90);
 			}
 
@@ -2123,6 +2149,7 @@
 					.map((b) => (b.corner === wall ? { ...b, s0: 0, s1: b.z1 } : b))
 					.sort((a, b) => a.s0 - b.s0);
 
+			const CORNER_LEGS = 4; // under an empty corner
 			const MAX_CORNER = 100; // cm; beyond that the corner is left open
 
 			// Closed corners between the back wall and the side walls. Each has the
@@ -2160,6 +2187,23 @@
 				const diagonal = boxes
 					.filter((b) => b.corner)
 					.flatMap((b) => strips({ h: b.u.h + stripOf(b.u), doorColor: b.u.doorColor }, [b.gapBack, b.gapSide]));
+				// The board in front of the legs goes around the inside of the corner
+				const plinths = getCorners(boxes).flatMap(({ wall, side, next, model }) => {
+					if (!model.y0 || model.u.legStyle === "legs") return [];
+					const wide = wall === "left" ? next.s0 : side.room - next.s1;
+					return [
+						wide - side.u.d + PLINTH_SETBACK + T,
+						side.s0 - next.u.d + PLINTH_SETBACK,
+					].map((length) => ({
+						part: "plinth",
+						a: round1(length),
+						b: round1(model.y0),
+						qty: 1,
+						mat: "main",
+						edge: 0,
+						color: model.u.color,
+					}));
+				});
 				const empty = getCorners(boxes).flatMap(({ wall, side, next, model }) => {
 					const u = isLow(model.u) ? model.u : units.find(isLow);
 					if (!u) return []; // no MDF to match
@@ -2170,7 +2214,7 @@
 						side.s0 - next.u.d - T,
 					]);
 				});
-				return [...diagonal, ...empty];
+				return [...diagonal, ...empty, ...plinths];
 			}
 
 			// Triangles of worktop in front of the diagonal cabinets, between the
@@ -2178,7 +2222,7 @@
 			function worktopTriangles(boxes, slabs) {
 				const { over } = getWorktop();
 				return boxes
-					.filter((b) => b.corner)
+					.filter((b) => b.corner && !isSquare(b.u))
 					.flatMap(({ u, corner, room }) => {
 						const row = (wall) => slabs.filter((s) => s.wall === wall);
 						const back = row("back").at(corner === "left" ? 0 : -1);
@@ -2377,7 +2421,7 @@
 					(APPLIANCES[formType] && (cabinetSize || { w: 60, h: 72, d: 56 }));
 				if (size) SIZES.forEach((k) => (el(k).value = size[k]));
 				// width of a corner cabinet along each wall
-				if (el("type").value === "corner" && formType !== "corner") el("w").value = 90;
+				if (el("type").value === "corner" && formType !== "corner") setCornerWidth();
 				else if (formType === "corner" && !appliance) el("w").value = 60;
 				showError();
 				updateForm();
@@ -2388,14 +2432,29 @@
 				const colors = Object.entries(COLOR_NAMES).map(([hex, key]) => [hex, t[key]]);
 				fillSelect(el("color"), colors);
 				fillSelect(el("legStyle"), Object.entries(t.legStyles));
+				fillSelect(el("cornerStyle"), Object.entries(t.cornerStyles));
 				fillSelect(el("doorColor"), [["", t.sameColor], ...colors]);
+			}
+
+			// The square corner is just wide enough for the next units to open
+			function setCornerWidth() {
+				el("w").value =
+					el("cornerStyle").value === "square" ? round1((+el("d").value || 56) + CORNER_GAP) : 90;
+			}
+
+			function changeCornerStyle() {
+				setCornerWidth();
+				if (el("shelves").value === "0") el("shelves").value = 1;
+				showError();
+				updateForm();
 			}
 
 			function fillOpenings() {
 				const corner = el("type").value === "corner";
-				const count = corner ? 1 : Math.round(parseFloat(el("doors").value));
+				const square = corner && el("cornerStyle").value === "square";
+				const count = corner ? (square ? 0 : 1) : Math.round(parseFloat(el("doors").value));
 				if (Number.isNaN(count)) return; // field being retyped
-				const allowed = corner ? ["left", "right"] : openingsFor(count);
+				const allowed = square ? [] : corner ? ["left", "right"] : openingsFor(count);
 				fillSelect(
 					el("opening"),
 					allowed.length ? allowed.map((o) => [o, openingName(o, count)]) : [["", "-"]],
@@ -2553,6 +2612,10 @@
 					.querySelectorAll(".mdf-only")
 					.forEach((e) => (e.hidden = !!appliance));
 				const corner = formType === "corner";
+				el("cornerStyleField").hidden = !corner;
+				// a closed corner has no door to choose and no shelves
+				if (corner && el("cornerStyle").value === "square")
+					for (const id of ["shelvesRow", "lblOpening", "opening"]) el(id).hidden = true;
 				document
 					.querySelectorAll(".not-corner")
 					.forEach((e) => (e.hidden = corner || !!appliance));
@@ -2595,6 +2658,7 @@
 					el(k).value = u[k];
 				el("legs").value = u.legs ?? 0;
 				el("legStyle").value = u.legStyle ?? "plinth";
+				if (u.type === "corner") el("cornerStyle").value = isSquare(u) ? "square" : "diagonal";
 				el("doorColor").value = u.doorColor === u.color ? "" : u.doorColor;
 				fillOpenings();
 				if (u.doors) el("opening").value = u.opening;
@@ -2632,7 +2696,7 @@
 				const fields = appliance
 					? SIZES
 					: u.type === "corner"
-						? [...SIZES, "shelves", "legs"]
+						? [...SIZES, ...(el("cornerStyle").value === "square" ? [] : ["shelves"]), "legs"]
 						: [...SIZES, "doors", "shelves", "dividers", "drawers"];
 				if (["base", "column"].includes(u.type)) fields.push("legs");
 				for (const k of fields) {
@@ -2661,7 +2725,9 @@
 				}
 
 				if (u.type === "corner") {
+					u.cornerStyle = el("cornerStyle").value;
 					Object.assign(u, { doors: 1, drawers: 0, dividers: 0 });
+					if (isSquare(u)) Object.assign(u, { doors: 0, shelves: 0, opening: "" });
 					const corner = cornerOf(u);
 					const taken =
 						corner &&
@@ -2672,9 +2738,9 @@
 						? "errCornerShape"
 						: taken
 							? "errCornerTaken"
-							: u.w - u.d < 25
-								? "errCorner"
-								: null;
+							: isSquare(u)
+								? u.w - u.d < CORNER_GAP && "errSquare"
+								: u.w - u.d < 25 && "errCorner";
 					if (message) {
 						showError((t) => t[message]);
 						return;
@@ -2887,7 +2953,7 @@
 							edge,
 							cut: round1(cut),
 							color:
-								["door", "drawerFront", "strip"].includes(part) ? u.doorColor : u.color,
+								["door", "drawerFront", "strip", "filler"].includes(part) ? u.doorColor : u.color,
 						});
 				};
 
@@ -2895,11 +2961,19 @@
 				if (feet)
 					add(
 						"plinth",
-						u.type === "corner" ? (u.w - u.d + PLINTH_SETBACK) * Math.SQRT2 : u.w,
+						isSquare(u)
+							? u.w - u.d + PLINTH_SETBACK + T
+							: u.type === "corner"
+								? (u.w - u.d + PLINTH_SETBACK) * Math.SQRT2
+								: u.w,
 						feet,
 						1,
 					);
-				if (stripOf(u)) {
+				if (feet && isSquare(u)) add("plinth", u.w - u.d + PLINTH_SETBACK, feet, 1);
+				if (stripOf(u) && isSquare(u)) {
+					for (const long of [u.w - u.d + T, u.w - u.d])
+						add("strip", long, stripOf(u), 1, "main", long);
+				} else if (stripOf(u)) {
 					const long = u.type === "corner" ? (u.w - u.d) * Math.SQRT2 : u.w;
 					add("strip", long, stripOf(u), 1, "main", long);
 				}
@@ -2956,16 +3030,26 @@
 				const sideH = inside ? u.h : u.h - 2 * T;
 				add("side", sideH, u.d - b, 2, "main", sideH);
 				const top = inside ? u.w - T - b : u.w - b;
-				const topCut = inside ? u.w - u.d - 2 * T : u.w - u.d;
-				add("top", top, top, 2, "main", topCut * Math.SQRT2, topCut);
 				const shelf = u.w - T - b - SHELF_PLAY;
-				const shelfCut = u.w - u.d - 2 * T - SHELF_PLAY + SHELF_SETBACK * Math.SQRT2;
-				add("shelf", shelf, shelf, u.shelves, "main", shelfCut * Math.SQRT2, shelfCut);
+				if (isSquare(u)) {
+					// L boards: a square is cut out of one corner
+					const topCut = inside ? u.w - u.d - T : u.w - u.d;
+					add("top", top, top, 2, "main", topCut * 2, topCut);
+					// the two narrow fronts that close it
+					const front = u.w - u.d - T - FRONT_GAP;
+					add("filler", u.h - FRONT_GAP, front, 2, "main", u.h);
+				} else {
+					const topCut = inside ? u.w - u.d - 2 * T : u.w - u.d;
+					add("top", top, top, 2, "main", topCut * Math.SQRT2, topCut);
+					const shelfCut = u.w - u.d - 2 * T - SHELF_PLAY + SHELF_SETBACK * Math.SQRT2;
+					add("shelf", shelf, shelf, u.shelves, "main", shelfCut * Math.SQRT2, shelfCut);
+				}
 				if (back) {
 					const mat = back === s.thick ? "main" : back;
 					add("back", u.w, u.h, 1, mat);
 					add("back", u.w - b, u.h, 1, mat);
 				}
+				if (isSquare(u)) return;
 				const [door] = getDoors(u);
 				const [doorW, doorH] = [door.w - FRONT_GAP, door.h - FRONT_GAP];
 				add("door", doorH, doorW, 1, "main", 2 * (doorH + doorW));
@@ -3561,7 +3645,7 @@
             ${isAppliance(u) ? `<img class="unit-pic" src="${APPLIANCES[u.type].image.src}" alt="">` : `<div class="unit-colors">${swatch(u.color)}${swatch(u.doorColor)}</div>`}
           </div>
           <div class="unit-info">
-            <div class="unit-head">${t.types[u.type]} - ${ltr(`${u.w}×${u.h}×${u.d}`)} ${t.cm}</div>
+            <div class="unit-head">${typeName(u)} - ${ltr(`${u.w}×${u.h}×${u.d}`)} ${t.cm}</div>
             ${u.doors ? `<div>${ltr(u.doors)} - ${openingName(u.opening, u.doors)}</div>` : ""}
             <div>${isAppliance(u) ? t.applianceNote : backOf(u) ? partName("back", u) : t.optNoBack}</div>
             ${feetOf(u) ? `<div>${t.legsText} ${ltr(feetOf(u))} ${t.cm}</div>` : ""}
@@ -3603,7 +3687,7 @@
 				const countPieces = (pieces, name, u, i, label) =>
 					pieces.forEach((p) => {
 						rows.push(
-							`<tr class="${i % 2 ? "alt" : ""}"><th scope="row">${name}</th><td>${partName(p.part, u)}${p.part === "door" ? `<br><small>${openingName(u.opening, u.doors)}</small>` : ""}${p.cut ? `<br><small>${t.cutCorner} ${ltr(`${p.cut} × ${p.cut}`)}</small>` : ""}</td><td>${ltr(`${p.a} × ${p.b}`)}</td><td>${p.qty}</td></tr>`,
+							`<tr class="${i % 2 ? "alt" : ""}"><th scope="row">${name}</th><td>${partName(p.part, u)}${p.part === "door" ? `<br><small>${openingName(u.opening, u.doors)}</small>` : ""}${p.cut ? `<br><small>${isSquare(u) ? t.cutNotch : t.cutCorner} ${ltr(`${p.cut} × ${p.cut}`)}</small>` : ""}</td><td>${ltr(`${p.a} × ${p.b}`)}</td><td>${p.qty}</td></tr>`,
 						);
 						areaM2 += (p.a * p.b * p.qty) / 10000;
 						edgeCm += p.edge * p.qty;
@@ -3619,7 +3703,7 @@
 					});
 				units.forEach((u, i) => {
 					if (!isPlaced(u)) return;
-					const name = `${ltr(`#${i + 1}`)} (${t.types[u.type]})`;
+					const name = `${ltr(`#${i + 1}`)} (${typeName(u)})`;
 					countPieces(getPieces(u, s), name, u, i, i + 1);
 					const hardware = getHardware(u);
 					hinges += hardware.hinges;
@@ -3629,6 +3713,7 @@
 					legs += legsOf(u);
 					handles += u.doors + u.drawers;
 				});
+				legs += CORNER_LEGS * getCorners(placed).filter((c) => c.model.y0).length;
 				countPieces(
 					getFillers(placed, s.thick / 10),
 					`${t.cornerName} ${ltr("(#C)")}`,
@@ -3889,11 +3974,16 @@
 				const floorCorner = (mine, other, corner) => {
 					// next to a diagonal cabinet, deeper units leave room for its door
 					const cabinet = inCorner[corner];
-					if (cabinet)
-						return (
-							cabinet.w +
-							Math.max(0, ...near(floor(mine), 50).map((u) => u.d + track(u) - cabinet.d))
-						);
+					if (cabinet) {
+						// a square one is narrow: the units of both walls count
+						const beside = isSquare(cabinet)
+							? [corner === "left" ? rows.back : fromRight, rows[corner]]
+							: [mine];
+						const deeper = beside
+							.flatMap((list) => near(floor(list), 50))
+							.map((u) => u.d + track(u) - cabinet.d);
+						return cabinet.w + Math.max(0, ...deeper);
+					}
 					const row = floor(other);
 					const tall = floor(mine).some((u) => feetOf(u) + u.h > UPPER_Y);
 					const inTheWay = [
@@ -4098,6 +4188,28 @@
 
 			// Fills a flat face with a worktop material. "o" is a corner of the face,
 			// "u" and "v" the next corners along its sides of cmU and cmV.
+			// Lines //// over a face, for the part of an empty corner that is not cut.
+			// "o" is a corner of the face, "u" and "v" the ones next to it.
+			const HATCH_STEP = 8; // cm between two lines
+			function drawHatch(ctx, o, u, v, cmU, cmV, color) {
+				const slope = [0, 1].map((i) => (u[i] - o[i]) / cmU - (v[i] - o[i]) / cmV);
+				// start from the next corner if the lines would lean the other way
+				const [from, end, side] =
+					slope[0] * slope[1] > 0 ? [u, o, [0, 1].map((i) => u[i] + v[i] - o[i])] : [o, u, v];
+				const at = (a, b) =>
+					[0, 1].map(
+						(i) =>
+							from[i] + ((end[i] - from[i]) * a) / cmU + ((side[i] - from[i]) * b) / cmV,
+					);
+				ctx.save();
+				ctx.globalAlpha = 0.5;
+				for (let n = HATCH_STEP / 2; n < cmU + cmV; n += HATCH_STEP) {
+					const [a, b] = [Math.min(n, cmU), Math.min(n, cmV)];
+					strokeLine(ctx, [at(a, n - a), at(n - b, b)], color, 1);
+				}
+				ctx.restore();
+			}
+
 			function fillTexture(ctx, texture, o, u, v, cmU, cmV) {
 				const k = TEXTURE_SCALE;
 				ctx.save();
@@ -4259,18 +4371,6 @@
 				const at = (x, y) => [left + x * scale, baseY - y * scale];
 				const outline = (x0, x1, y0, y1) => [at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)];
 
-				// Closed corners, seen from both walls
-				getCorners(boxes).forEach(({ wall, side, next, model }) => {
-					const ends = wall === "left" ? [0, next.s0] : [next.s1, room];
-					for (const [w, s0, s1] of [["back", ...ends], [wall, 0, side.s0]]) {
-						const x0 = xOf(w, s0, s1);
-						const shape = outline(x0, x0 + s1 - s0, 0, model.y1);
-						ctx.lineWidth = 1;
-						polygon(ctx, shape, "#e2e8f0", "#94a3b8");
-						strokeLine(ctx, [shape[0], shape[2]], "#94a3b8", 1, [5, 4]);
-						strokeLine(ctx, [shape[1], shape[3]], "#94a3b8", 1, [5, 4]);
-					}
-				});
 				const drawBase = (u, x0, x1, y0) => {
 					ctx.lineWidth = 1;
 					if (u.legStyle !== "legs") {
@@ -4283,6 +4383,35 @@
 						polygon(ctx, outline(x, x + LEG_SIZE, 0, y0), LEG_COLOR);
 					}
 				};
+				// Closed corners, seen from both walls
+				getCorners(boxes).forEach(({ wall, side, next, model }) => {
+					const ends = wall === "left" ? [0, next.s0] : [next.s1, room];
+					for (const [w, s0, s1] of [["back", ...ends], [wall, 0, side.s0]]) {
+						const x0 = xOf(w, s0, s1);
+						const x1 = x0 + s1 - s0;
+						if (model.y0) drawBase({ ...model.u, type: "corner" }, x0, x1, model.y0);
+						// the strip to cut is next to the first unit, the rest is not counted
+						const low = isLow(model.u) ? model.u : units.find(isLow);
+						const strip = low ? s1 - s0 - (w === "back" ? side.u.d : next.u.d) : 0;
+						// where the corner of the room is on the right of the drawing
+						const stripAtLeft = w === "left" || (w === "back" && wall === "right");
+						const a = stripAtLeft ? x0 + strip : x0;
+						const b = stripAtLeft ? x1 : x1 - strip;
+						const shape = outline(a, b, model.y0, model.y1);
+						ctx.lineWidth = 1;
+						polygon(ctx, shape, "#e2e8f0", "#94a3b8");
+						drawHatch(ctx, shape[0], shape[1], shape[3], b - a, model.y1 - model.y0, "#475569");
+						if (strip > 0)
+							polygon(
+								ctx,
+								stripAtLeft
+									? outline(x0, a, model.y0, model.y1)
+									: outline(b, x1, model.y0, model.y1),
+								low.doorColor,
+								lineColor(low.doorColor),
+							);
+					}
+				});
 				// A diagonal cabinet shows on both of its walls: its end, hidden by
 				// the other wall, and its door seen at an angle
 				const drawCorner = ({ u, corner, gapBack, gapSide, y0, y1 }) => {
@@ -4306,6 +4435,7 @@
 						const line = lineColor(u.doorColor);
 						polygon(ctx, outline(a, b, y0, y1), u.doorColor, line);
 						const [door] = getDoors(u);
+						if (!door) continue;
 						const [hinge, free] = door.side === "left" ? [a, b] : [b, a];
 						const mid = (y0 + y1) / 2;
 						strokeLine(ctx, [at(hinge, y0), at(free, mid), at(hinge, y1)], line, 1, [5, 4]);
@@ -4429,13 +4559,23 @@
 					[b, end],
 				];
 
+				const square = isSquare(u);
 				if (y0) {
 					const p = d - PLINTH_SETBACK;
 					const t = T * Math.SQRT2;
-					if (u.legStyle !== "legs")
+					if (u.legStyle !== "legs" && square) {
+						add(rect(p - T, p - T, W, p), -y0, y0, u.color);
+						add(rect(p - T, p, p, W), -y0, y0, u.color);
+					} else if (u.legStyle !== "legs")
 						add([[W, p], [p, W], [p - t, W], [W, p - t]], -y0, y0, u.color);
-					for (const [x, z] of [[4, 4], [W - 8, 4], [4, W - 8], [W - 8, d - 16], [d - 16, W - 8]])
+					const legs = [[4, 4], [W - 8, 4], [4, W - 8]];
+					// the front ends of both arms, unless they are next to the inside corner
+					if (!square || legsOf(u) > 4) legs.push([W - 8, d - 16], [d - 16, W - 8]);
+					for (const [x, z] of legs)
 						add(rect(x, z, x + LEG_SIZE, z + LEG_SIZE), -y0, y0, LEG_COLOR);
+					// one more under the inside corner
+					const q = p - T - 1 - LEG_SIZE;
+					if (square) add(rect(q, q, q + LEG_SIZE, q + LEG_SIZE), -y0, y0, LEG_COLOR);
 				}
 				if (b) {
 					add(rect(0, 0, W, b), 0, h, u.color);
@@ -4444,13 +4584,29 @@
 				const strip = stripOf(u);
 				if (gapBack) add(rect(W, 0, W + gapBack, d), 0, h + strip, u.doorColor);
 				if (gapSide) add(rect(0, W, d, W + gapSide), 0, h + strip, u.doorColor);
-				if (strip) {
+				if (strip && square) {
+					add(rect(d - T, d - T, W, d), h, strip, u.doorColor);
+					add(rect(d - T, d, d, W), h, strip, u.doorColor);
+				} else if (strip) {
 					const t = T * Math.SQRT2;
 					add([[W, d], [d, W], [d - t, W], [W, d - t]], h, strip, u.doorColor);
 				}
 				const sideY = inside ? 0 : T;
 				add(rect(W - T, b, W, d), sideY, h - 2 * sideY, u.color);
 				add(rect(b, W - T, d, W), sideY, h - 2 * sideY, u.color);
+				if (square) {
+					// boards in L, drawn in two parts
+					const boardL = (end, front, y) => {
+						add(rect(b, b, end, front), y, T, u.color);
+						add(rect(b, front, front, end), y, T, u.color);
+					};
+					for (const y of [0, h - T]) boardL(inside ? W - T : W, d, y);
+					// the two narrow fronts that close it
+					const g = FRONT_GAP / 2;
+					add(rect(d + T + g, d, W - g, d + T), g, h - 2 * g, u.doorColor);
+					add(rect(d, d + T + g, d + T, W - g), g, h - 2 * g, u.doorColor);
+					return panels;
+				}
 				for (const y of [0, h - T]) add(board(inside ? W - T : W, W + d), y, T, u.color);
 				for (let n = 1; n <= u.shelves; n++)
 					add(
@@ -4816,16 +4972,39 @@
 					const T = settings.thick / 10;
 					const { room } = side;
 					const wide = wall === "left" ? next.s0 : room - next.s1;
-					const front = next.u.d + T;
-					const color = isLow(model.u) ? model.u.doorColor : "#cbd5e1";
-					const put = (x, z0, z1) =>
+					const low = isLow(model.u) ? model.u : units.find(isLow);
+					const color = low ? low.doorColor : "#cbd5e1";
+					const feet = model.y0;
+					// x is measured from the side wall and z from the back wall
+					const put = (xa, xb, za, zb, y0, y1, color, uncounted = false) =>
 						panels.push({
-							lo: [wall === "left" ? 0 : room - x, 0, z0],
-							hi: [wall === "left" ? x : room, model.y1, z1],
+							uncounted,
+							lo: [wall === "left" ? xa : room - xb, y0, za],
+							hi: [wall === "left" ? xb : room - xa, y1, zb],
 							color,
 						});
-					put(wide, 0, front);
-					put(side.u.d + T, front, side.s0);
+					const [x, z] = [side.u.d, next.u.d];
+					put(0, wide, 0, z, feet, model.y1, color, true);
+					put(0, x, z, side.s0, feet, model.y1, color, true);
+					// without MDF units there are no strips to cut
+					put(x, wide, z, z + T, feet, model.y1, color, !low);
+					put(x, x + T, z + T, side.s0, feet, model.y1, color, !low);
+					if (!feet) return;
+					// in line with the legs and the plinths of both walls
+					const px = side.u.d - PLINTH_SETBACK;
+					const pz = next.u.d - PLINTH_SETBACK;
+					if (model.u.legStyle !== "legs") {
+						put(px - T, wide, pz - T, pz, 0, feet, model.u.color);
+						put(px - T, px, pz, side.s0, 0, feet, model.u.color);
+					}
+					const inner = T + LEG_SIZE + 1;
+					for (const [x, z] of [
+						[2, 2],
+						[px - inner, pz - inner],
+						[wide - 4 - LEG_SIZE, 2],
+						[2, side.s0 - 4 - LEG_SIZE],
+					])
+						put(x, x + LEG_SIZE, z, z + LEG_SIZE, 0, feet, LEG_COLOR);
 				});
 				worktopSlabs(boxes).forEach(({ wall, room, x0, x1, y0, y1, depth }) => {
 					const { texture, color } = WORKTOPS[getWorktop().material];
@@ -4902,7 +5081,7 @@
 						);
 				};
 				sortByDepth(panels, toward).forEach((panel) => {
-					const { lo, hi, color, handle, picture, texture, along, part } = panel;
+					const { lo, hi, color, handle, picture, texture, along, part, uncounted } = panel;
 					if (panel.poly) {
 						drawPrism(panel);
 						drawHandle(handle);
@@ -4919,20 +5098,22 @@
 						drawnFaces.push({ points, part });
 						ctx.lineWidth = 1;
 						polygon(ctx, points, color);
+						// length of the side between two corners, in cm
+						const side = (i, j) =>
+							[0, 1, 2].reduce(
+								(sum, axis) => sum + ((i ^ j) >> axis & 1) * (hi[axis] - lo[axis]),
+								0,
+							);
+						const [o, a, , b] = corners;
 						if (texture) {
-							// length of the side between two corners, in cm
-							const side = (i, j) =>
-								[0, 1, 2].reduce(
-									(sum, axis) => sum + ((i ^ j) >> axis & 1) * (hi[axis] - lo[axis]),
-									0,
-								);
 							// the material runs along the wall
-							const [o, a, , b] = corners;
 							const turned = ((o ^ b) >> along) & 1;
 							const [u, v] = turned ? [b, a] : [a, b];
 							fillTexture(ctx, texture, corner(o), corner(u), corner(v), side(o, u), side(o, v));
 						}
 						polygon(ctx, points, `rgba(0,0,0,${shade})`, lineColor(color));
+						if (uncounted)
+							drawHatch(ctx, corner(o), corner(a), corner(b), side(o, a), side(o, b), lineColor(color));
 					});
 					for (const image of [picture, panel.top])
 						if (image && turn(...image.normal)[2] > 0.001)
