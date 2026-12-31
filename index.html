@@ -389,6 +389,49 @@
 			#heightBox {
 				margin-bottom: 12px;
 			}
+			main > section {
+				min-width: 0; /* wide drawings scroll inside */
+			}
+			#aluView {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+				gap: 16px;
+				padding: 16px;
+				border: 1px solid var(--border);
+				border-radius: 10px;
+				background: #f8fafc;
+			}
+			#aluView figure,
+			#barLayouts figure {
+				margin: 0;
+				break-inside: avoid;
+				-webkit-print-color-adjust: exact;
+				print-color-adjust: exact;
+			}
+			#aluView figcaption,
+			#barLayouts figcaption {
+				margin-bottom: 6px;
+				font-size: 15px;
+				font-weight: 600;
+			}
+			#aluView figcaption {
+				text-align: center;
+			}
+			#aluView svg {
+				display: block;
+				width: 100%;
+				height: 340px;
+			}
+			#barLayouts {
+				display: grid;
+				gap: 14px;
+				overflow-x: auto;
+			}
+			#barLayouts svg {
+				display: block;
+				width: 100%;
+				min-width: 620px;
+			}
 			.unit-info .strip {
 				width: 100%;
 				margin-top: 6px;
@@ -573,9 +616,55 @@
 					</div>
 				</div>
 				<div class="tabs">
-					<button id="typesMdf" onclick="setKind(false)"></button>
-					<button id="typesAppliance" onclick="setKind(true)"></button>
+					<button id="typesMdf" onclick="chooseForm('mdf')"></button>
+					<button id="typesAppliance" onclick="chooseForm('appliance')"></button>
+					<button id="typesAlu" onclick="chooseForm('alu')"></button>
 				</div>
+				<div id="aluForm" hidden>
+					<h3 id="aluFormTitle"></h3>
+					<div class="row two">
+						<div>
+							<label id="lblAluType"></label>
+							<select id="aluType" aria-labelledby="lblAluType" onchange="changeAluType()"></select>
+						</div>
+						<div>
+							<label id="lblAluBar"></label>
+							<select id="aluBar" aria-labelledby="lblAluBar"></select>
+						</div>
+					</div>
+					<div class="row">
+						<div>
+							<label id="lblAluW"></label>
+							<input id="aluW" aria-labelledby="lblAluW" type="number" value="90" min="20" max="600" step="0.1" />
+						</div>
+						<div>
+							<label id="lblAluH"></label>
+							<input id="aluH" aria-labelledby="lblAluH" type="number" value="210" min="20" max="400" step="0.1" />
+						</div>
+						<div>
+							<label id="lblAluQty"></label>
+							<input id="aluQty" aria-labelledby="lblAluQty" type="number" value="1" min="1" max="50" />
+						</div>
+					</div>
+					<div class="row two">
+						<div>
+							<label id="lblAluLeaves"></label>
+							<input id="aluLeaves" aria-labelledby="lblAluLeaves" type="number" value="1" min="1" max="4" oninput="fillAluOpenings()" />
+						</div>
+						<div>
+							<label id="lblAluFill"></label>
+							<select id="aluFill" aria-labelledby="lblAluFill"></select>
+						</div>
+					</div>
+					<label id="lblAluOpening"></label>
+					<select id="aluOpening" aria-labelledby="lblAluOpening" style="margin-bottom: 10px"></select>
+					<label id="lblAluColor"></label>
+					<select id="aluColor" aria-labelledby="lblAluColor" style="margin-bottom: 10px"></select>
+					<button style="width: 100%" onclick="addAlu()" id="aluAddBtn"></button>
+					<button style="width: 100%; margin-top: 8px" class="secondary" onclick="stopAluEdit()" id="aluCancelBtn" hidden></button>
+					<p id="aluError" class="error" role="alert"></p>
+				</div>
+				<div id="cabinetForm">
 				<h3 id="addTitle">إضافة وحدة مطبخ (MDF)</h3>
 				<div class="row two">
 					<div id="typeField">
@@ -681,8 +770,10 @@
 				</button>
 				<button style="width: 100%; margin-top: 8px" class="secondary" onclick="stopEdit()" id="cancelBtn" hidden></button>
 				<p id="formError" class="error" role="alert"></p>
+				</div>
 
 				<div id="unitsList" style="margin-top: 12px"></div>
+				<div id="aluList"></div>
 
 				<div id="settingsBox"><h3 id="setTitle">المواد والأسعار</h3></div>
 				<label id="lblAssembly">طريقة التجميع</label>
@@ -752,6 +843,51 @@
 						<input id="legPrice" aria-labelledby="lblLegPrice" type="number" min="0" />
 					</div>
 				</div>
+				<div id="aluSettings" hidden>
+					<h3 id="aluSettingsTitle"></h3>
+					<div class="row two">
+					<div>
+						<label id="lbl_barLength"></label>
+						<input id="barLength" aria-labelledby="lbl_barLength" type="number" min="100" />
+					</div>
+					<div>
+						<label id="lbl_glassPlay"></label>
+						<input id="glassPlay" aria-labelledby="lbl_glassPlay" type="number" min="0" />
+					</div>
+					<div>
+						<label id="lbl_bar_P9298"></label>
+						<input id="bar_P9298" aria-labelledby="lbl_bar_P9298" type="number" min="0" />
+					</div>
+					<div>
+						<label id="lbl_bar_P8937"></label>
+						<input id="bar_P8937" aria-labelledby="lbl_bar_P8937" type="number" min="0" />
+					</div>
+					<div>
+						<label id="lbl_bar_P8938"></label>
+						<input id="bar_P8938" aria-labelledby="lbl_bar_P8938" type="number" min="0" />
+					</div>
+					<div>
+						<label id="lbl_glassPrice"></label>
+						<input id="glassPrice" aria-labelledby="lbl_glassPrice" type="number" min="0" />
+					</div>
+					<div>
+						<label id="lbl_aluPanelPrice"></label>
+						<input id="aluPanelPrice" aria-labelledby="lbl_aluPanelPrice" type="number" min="0" />
+					</div>
+					<div>
+						<label id="lbl_aluHingePrice"></label>
+						<input id="aluHingePrice" aria-labelledby="lbl_aluHingePrice" type="number" min="0" />
+					</div>
+					<div>
+						<label id="lbl_aluHandlePrice"></label>
+						<input id="aluHandlePrice" aria-labelledby="lbl_aluHandlePrice" type="number" min="0" />
+					</div>
+					<div>
+						<label id="lbl_bracketPrice"></label>
+						<input id="bracketPrice" aria-labelledby="lbl_bracketPrice" type="number" min="0" />
+					</div>
+					</div>
+				</div>
 			</section>
 
 			<section class="box">
@@ -760,8 +896,10 @@
 						معاينة 2D
 					</button>
 					<button id="tab3d" onclick="setMode('3d')">معاينة 3D</button>
+					<button id="tabAlu" onclick="setMode('alu')"></button>
 				</div>
-				<div class="viewer">
+				<div id="aluView" hidden></div>
+				<div id="viewer" class="viewer">
 					<canvas id="view" width="900" height="360"></canvas>
 					<div id="emptyWalls" class="no-print"></div>
 					<button id="openBtn" class="secondary no-print" onclick="toggleDoors()" hidden></button>
@@ -801,6 +939,11 @@
 				<h3 id="layoutTitle">مخطط تقطيع الألواح (280×207 سم)</h3>
 				<div id="layouts"></div>
 
+				<div id="barBox" hidden>
+					<h3 id="barTitle"></h3>
+					<div id="barLayouts"></div>
+				</div>
+
 				<h3 id="costTitle">تفاصيل التكلفة</h3>
 				<table id="costTable">
 					<thead>
@@ -824,7 +967,8 @@
 			// Last view used: 2D or 3D, and whether the doors are open
 			const VIEW_KEY = "elmadi_3d_view";
 			const savedView = JSON.parse(localStorage.getItem(VIEW_KEY) || "{}");
-			let mode = savedView.mode === "3d" ? "3d" : "2d";
+			let mode = savedView.mode === "3d" ? "3d" : "2d"; // or "alu"
+			let kitchenMode = mode; // last of 2D and 3D
 			let doorsOpen = savedView.doorsOpen === true;
 			let rotY = 0.45,
 				rotX = 0.35,
@@ -851,6 +995,17 @@
 				stayPrice: 60,
 				slidingPrice: 250,
 				legPrice: 5,
+				// aluminium
+				barLength: 600, // cm
+				glassPlay: 2, // mm on each side
+				bar_P9298: 250,
+				bar_P8937: 180,
+				bar_P8938: 180,
+				glassPrice: 150, // per m²
+				aluPanelPrice: 200, // per m²
+				aluHingePrice: 30,
+				aluHandlePrice: 50,
+				bracketPrice: 5,
 			};
 			const TEXTURE_SCALE = 3; // pixels per cm
 			// Worktops: usual thickness (cm), price per meter of length, main color
@@ -1083,6 +1238,52 @@
 					shapes: { I: "مستقيم", L: "L يسار", J: "L يمين", U: "U" },
 					lblWall: "الحائط",
 					wallsShort: { left: "يسار", back: "وسط", right: "يمين" },
+					typesAlu: "أبواب ونوافذ ألمنيوم",
+					tabAlu: "ألمنيوم",
+					aluAddTitle: "إضافة باب أو نافذة ألمنيوم",
+					aluEditTitle: "تعديل",
+					lblAluType: "النوع",
+					aluTypes: { door: "باب", window: "نافذة" },
+					lblAluBar: "القضيب",
+					lblAluW: "العرض (سم)",
+					lblAluH: "الارتفاع (سم)",
+					lblAluQty: "العدد",
+					lblAluLeaves: "عدد الدرفات",
+					lblAluFill: "التعبئة",
+					aluFills: { glass: "زجاج", mdf: "لوح MDF (4 مم)", panel: "لوح ألمنيوم" },
+					lblAluOpening: "طريقة الفتح",
+					aluFixed: "ثابت (لا يفتح)",
+					lblAluColor: "لون الألمنيوم",
+					aluColors: { silver: "طبيعي", white: "أبيض", black: "أسود", anthracite: "رمادي داكن", bronze: "برونزي" },
+					aluAddBtn: "+ إضافة",
+					aluSaveBtn: "حفظ التعديلات",
+					aluEmpty: "أضف باباً أو نافذة ألمنيوم لعرضها هنا.",
+					aluUpright: "قضيب عمودي",
+					aluRail: "قضيب أفقي",
+					mitre: "قص 45° من الجهتين",
+					errAluLeaf: "عرض كل درفة يجب أن يكون 20 سم على الأقل.",
+					errAluBar: "القطعة أطول من القضيب:",
+					barTitle: "مخطط تقطيع قضبان الألمنيوم",
+					barName: "قضيب",
+					barTimes: "العدد:",
+					barLeft: "الباقي (سم):",
+					aluSettingsTitle: "الألمنيوم",
+					lbl_barLength: "طول القضيب (سم)",
+					lbl_glassPlay: "فراغ حول الزجاج (مم)",
+					lbl_bar_P9298: "قضيب P9298 (درهم)",
+					lbl_bar_P8937: "قضيب P8937 (درهم)",
+					lbl_bar_P8938: "قضيب P8938 (درهم)",
+					lbl_glassPrice: "الزجاج (درهم/م²)",
+					lbl_aluPanelPrice: "لوح ألمنيوم (درهم/م²)",
+					lbl_aluHingePrice: "مفصلة ألمنيوم (درهم)",
+					lbl_aluHandlePrice: "مقبض ألمنيوم (درهم)",
+					lbl_bracketPrice: "زاوية التجميع (درهم)",
+					costGlass: "زجاج (م²)",
+					costAluPanel: "لوح ألمنيوم (م²)",
+					costAluHinges: "مفصلات الألمنيوم",
+					costAluHandles: "مقابض الألمنيوم",
+					costBrackets: "زوايا التجميع",
+					forPanels: "تعبئة",
 					addHere: "+ إضافة هنا",
 					heightBtn: "ضبط ارتفاع الوحدات السفلية",
 					undoHeightBtn: "تراجع عن ضبط الارتفاع",
@@ -1188,6 +1389,7 @@
 						back: "الظهر",
 						door: "الأبواب",
 						filler: "شريط سد",
+						aluPanel: "لوح تعبئة",
 						strip: "شريط تحت سطح العمل",
 						plinth: "لوح تغطية الأرجل",
 						drawerFront: "واجهات الأدراج",
@@ -1285,6 +1487,52 @@
 					shapes: { I: "Droite", L: "L à gauche", J: "L à droite", U: "U" },
 					lblWall: "Mur",
 					wallsShort: { left: "Gauche", back: "Fond", right: "Droite" },
+					typesAlu: "Portes et fenêtres alu",
+					tabAlu: "Aluminium",
+					aluAddTitle: "Ajouter une porte ou une fenêtre alu",
+					aluEditTitle: "Modifier",
+					lblAluType: "Type",
+					aluTypes: { door: "Porte", window: "Fenêtre" },
+					lblAluBar: "Profilé",
+					lblAluW: "Largeur (cm)",
+					lblAluH: "Hauteur (cm)",
+					lblAluQty: "Quantité",
+					lblAluLeaves: "Vantaux",
+					lblAluFill: "Remplissage",
+					aluFills: { glass: "Verre", mdf: "Panneau MDF (4 mm)", panel: "Panneau aluminium" },
+					lblAluOpening: "Ouverture",
+					aluFixed: "Fixe (ne s'ouvre pas)",
+					lblAluColor: "Couleur de l'aluminium",
+					aluColors: { silver: "Naturel", white: "Blanc", black: "Noir", anthracite: "Anthracite", bronze: "Bronze" },
+					aluAddBtn: "+ Ajouter",
+					aluSaveBtn: "Enregistrer",
+					aluEmpty: "Ajoutez une porte ou une fenêtre alu pour la voir ici.",
+					aluUpright: "Montant",
+					aluRail: "Traverse",
+					mitre: "coupe à 45° aux deux bouts",
+					errAluLeaf: "Chaque vantail doit faire au moins 20 cm de large.",
+					errAluBar: "Pièce plus longue que la barre :",
+					barTitle: "Plan de débit des barres d'aluminium",
+					barName: "Barre",
+					barTimes: "Quantité :",
+					barLeft: "Chute (cm) :",
+					aluSettingsTitle: "Aluminium",
+					lbl_barLength: "Longueur de barre (cm)",
+					lbl_glassPlay: "Jeu autour du verre (mm)",
+					lbl_bar_P9298: "Barre P9298 (MAD)",
+					lbl_bar_P8937: "Barre P8937 (MAD)",
+					lbl_bar_P8938: "Barre P8938 (MAD)",
+					lbl_glassPrice: "Verre (MAD/m²)",
+					lbl_aluPanelPrice: "Panneau alu (MAD/m²)",
+					lbl_aluHingePrice: "Paumelle alu (MAD)",
+					lbl_aluHandlePrice: "Poignée alu (MAD)",
+					lbl_bracketPrice: "Équerre d'angle (MAD)",
+					costGlass: "Verre (m²)",
+					costAluPanel: "Panneau alu (m²)",
+					costAluHinges: "Paumelles alu",
+					costAluHandles: "Poignées alu",
+					costBrackets: "Équerres d'angle",
+					forPanels: "remplissage",
 					addHere: "+ Ajouter ici",
 					heightBtn: "Ajuster la hauteur des éléments bas",
 					undoHeightBtn: "Annuler l'ajustement",
@@ -1390,6 +1638,7 @@
 						back: "Fond",
 						door: "Portes",
 						filler: "Fileur",
+						aluPanel: "Panneau de remplissage",
 						strip: "Bande sous plan",
 						plinth: "Plinthe",
 						drawerFront: "Façades de tiroir",
@@ -1464,6 +1713,7 @@
 				fillTypes();
 				fillColors();
 				fillOpenings();
+				fillAluForm();
 				updateForm();
 				showError(formError);
 				render();
@@ -1721,7 +1971,7 @@
 					const button = box.children[n];
 					button.style.left = `${x}px`;
 					button.style.top = `${y}px`;
-					button.disabled = editingId !== null;
+					button.disabled = isEditing();
 				});
 			}
 
@@ -1849,7 +2099,7 @@
 				el("heightBox").hidden = !short && !beforeHeights;
 				el("heightBtn").hidden = el("heightHint").hidden = !short;
 				el("undoHeightBtn").hidden = !beforeHeights;
-				el("heightBtn").disabled = el("undoHeightBtn").disabled = editingId !== null;
+				el("heightBtn").disabled = el("undoHeightBtn").disabled = isEditing();
 				el("heightHint").textContent = `${i18n[lang].heightHint} ${ltr(bestLevel())}`;
 			}
 
@@ -2028,6 +2278,7 @@
 
 			function openClient(id) {
 				clients.current = id;
+				editingAlu = null;
 				beforeHeights = null;
 				units = currentClient().units.map(completeUnit);
 				resetView();
@@ -2044,7 +2295,7 @@
 
 			function newClient() {
 				// Reuse a client that is still blank instead of piling up empty ones
-				let client = clients.list.find((c) => !c.name.trim() && !c.units.length);
+				let client = clients.list.find((c) => !c.name.trim() && !c.units.length && !c.alu?.length);
 				if (!client) {
 					const id = Math.max(Date.now(), ...clients.list.map((c) => c.id + 1));
 					client = { id, name: "", units: [] };
@@ -2098,7 +2349,7 @@
 			// Buttons above the form; each comes back to the last type chosen there
 			const lastType = { mdf: "base", appliance: "fridge" };
 			function setKind(appliance) {
-				if (appliance === formType in APPLIANCES) return;
+				if (appliance === (formType in APPLIANCES)) return;
 				fillTypes(lastType[appliance ? "appliance" : "mdf"]);
 				changeType();
 			}
@@ -2156,14 +2407,16 @@
 			}
 
 			function saveView() {
-				localStorage.setItem(VIEW_KEY, JSON.stringify({ mode, doorsOpen }));
+				localStorage.setItem(VIEW_KEY, JSON.stringify({ mode: kitchenMode, doorsOpen }));
 			}
 
 			function setMode(m) {
 				mode = m;
+				if (m !== "alu") kitchenMode = m;
 				saveView();
 				document.getElementById("tab2d").classList.toggle("active", m === "2d");
 				document.getElementById("tab3d").classList.toggle("active", m === "3d");
+				el("tabAlu").classList.toggle("active", m === "alu");
 				el("openBtn").hidden = m !== "3d";
 				render();
 			}
@@ -2213,6 +2466,8 @@
 			}
 
 			let editingId = null; // unit being edited, or null when adding
+			let editingAlu = null; // same for aluminium doors and windows
+			const isEditing = () => editingId !== null || editingAlu !== null;
 
 			// Unique even when several units are created within a millisecond
 			const newId = () => Math.max(Date.now(), ...units.map((u) => u.id + 1));
@@ -2222,11 +2477,22 @@
 				const t = i18n[lang];
 				const index = units.findIndex((u) => u.id === editingId);
 				const editing = index >= 0;
+				const aluIndex = aluItems().findIndex((a) => a.id === editingAlu);
+				el("aluFormTitle").textContent =
+					aluIndex >= 0 ? `${t.aluEditTitle} ${ltr(`A${aluIndex + 1}`)}` : t.aluAddTitle;
+				el("aluAddBtn").textContent = aluIndex >= 0 ? t.aluSaveBtn : t.aluAddBtn;
+				el("aluCancelBtn").textContent = t.cancelBtn;
+				el("aluCancelBtn").hidden = aluIndex < 0;
 				formType = el("type").value;
 				const appliance = APPLIANCES[formType];
 				lastType[appliance ? "appliance" : "mdf"] = formType;
-				el("typesMdf").classList.toggle("active", !appliance);
-				el("typesAppliance").classList.toggle("active", !!appliance);
+				el("typesMdf").classList.toggle("active", !appliance && !aluOpen);
+				el("typesAppliance").classList.toggle("active", !!appliance && !aluOpen);
+				el("typesAlu").classList.toggle("active", aluOpen);
+				el("cabinetForm").hidden = aluOpen;
+				el("aluForm").hidden = !aluOpen;
+				el("typesMdf").disabled = el("typesAppliance").disabled = editingAlu !== null;
+				el("typesAlu").disabled = editing;
 				document
 					.querySelectorAll(".mdf-only")
 					.forEach((e) => (e.hidden = !!appliance));
@@ -2254,7 +2520,7 @@
 				el("cancelBtn").hidden = !editing;
 				// Finish or cancel the edit before changing client
 				for (const id of ["client", "newClientBtn", "delClientBtn"])
-					el(id).disabled = editing;
+					el(id).disabled = isEditing();
 			}
 
 			function startEdit(id) {
@@ -2753,6 +3019,412 @@
 				return `<svg viewBox="-5 -5 ${SHEET_W * 10 + 10} ${SHEET_H * 10 + 10}" direction="ltr" role="img"><rect width="${SHEET_W * 10}" height="${SHEET_H * 10}" fill="#e2e8f0" stroke="#0f172a" stroke-width="8"/>${parts.join("")}</svg>`;
 			}
 
+			/* ---------- Aluminium doors and windows ---------- */
+
+			// Bars, with their section in cm: "face" is the width seen from the
+			// front, and "rebate" how deep the glass goes into it. Read on the
+			// drawings of the profiles.
+			const BARS = {
+				P9298: { name: "P9298-PROVI 50x21", types: ["door"], face: 5, rebate: 0.8 },
+				P8937: { name: "P8937-TBC3-25B", types: ["window"], face: 3.4, rebate: 0.9 },
+				P8938: { name: "P8938-TBC4-25", types: ["window"], face: 3.4, rebate: 0.9 },
+			};
+			const ALU_COLORS = {
+				silver: "#c3cad3",
+				white: "#f8fafc",
+				black: "#1e293b",
+				anthracite: "#4b5563",
+				bronze: "#6b4a2f",
+			};
+			// Text and lines that stay readable on a frame color
+			const inkOn = (key) => (["silver", "white"].includes(key) ? "#0f172a" : "#e2e8f0");
+			const ALU_SIZES = { door: [90, 210, 1], window: [120, 120, 2] };
+			const LEAF_GAP = 0.3; // cm between two leaves
+			const PANEL_MM = 4; // MDF that fits the groove
+
+			const aluItems = () => (currentClient().alu ??= []);
+			let aluOpen = false; // whether its form is shown
+
+			function chooseForm(kind) {
+				aluOpen = kind === "alu";
+				if (!aluOpen) setKind(kind === "appliance");
+				updateForm();
+				el("aluSettings").hidden = !aluOpen && !aluItems().length;
+				if (aluOpen) setMode("alu");
+				else if (mode === "alu") setMode(kitchenMode);
+			}
+
+			function fillAluForm() {
+				const t = i18n[lang];
+				fillSelect(el("aluType"), Object.entries(t.aluTypes));
+				fillSelect(el("aluFill"), Object.entries(t.aluFills));
+				fillSelect(el("aluColor"), Object.entries(t.aluColors));
+				fillAluBars();
+				fillAluOpenings();
+				showAluError(aluError);
+			}
+
+			function fillAluBars() {
+				const type = el("aluType").value;
+				fillSelect(
+					el("aluBar"),
+					Object.entries(BARS)
+						.filter(([, bar]) => bar.types.includes(type))
+						.map(([key, bar]) => [key, bar.name]),
+				);
+			}
+
+			function fillAluOpenings() {
+				const t = i18n[lang];
+				const leaves = Math.round(parseFloat(el("aluLeaves").value));
+				if (Number.isNaN(leaves)) return; // field being retyped
+				const styles = leaves === 1 ? ["left", "right"] : leaves === 2 ? ["double"] : [];
+				fillSelect(el("aluOpening"), [
+					...styles.map((k) => [k, t.openings[k]]),
+					["fixed", t.aluFixed],
+				]);
+			}
+
+			function changeAluType() {
+				const [w, h, leaves] = ALU_SIZES[el("aluType").value];
+				el("aluW").value = w;
+				el("aluH").value = h;
+				el("aluLeaves").value = leaves;
+				fillAluBars();
+				fillAluOpenings();
+				showAluError();
+			}
+
+			let aluError = null;
+			function showAluError(message = null) {
+				aluError = message;
+				el("aluError").textContent = message ? message(i18n[lang]) : "";
+			}
+
+			const ALU_FIELDS = { w: "aluW", h: "aluH", qty: "aluQty", leaves: "aluLeaves" };
+			const ALU_CHOICES = {
+				type: "aluType",
+				bar: "aluBar",
+				fill: "aluFill",
+				opening: "aluOpening",
+				color: "aluColor",
+			};
+
+			function addAlu() {
+				const items = aluItems();
+				const index = items.findIndex((a) => a.id === editingAlu);
+				const id = Math.max(Date.now(), ...items.map((a) => a.id + 1));
+				const a = { id: index >= 0 ? editingAlu : id };
+				for (const [k, field] of Object.entries(ALU_CHOICES)) a[k] = el(field).value;
+				for (const [k, field] of Object.entries(ALU_FIELDS)) {
+					const input = el(field);
+					const n = parseFloat(input.value);
+					if (!(n >= +input.min && n <= +input.max)) {
+						const label = input.getAttribute("aria-labelledby");
+						showAluError(
+							(t) => `${t[label]}: ${t.errRange} ${input.min} ${t.to} ${input.max}`,
+						);
+						return;
+					}
+					a[k] = k === "w" || k === "h" ? round1(n) : Math.round(n);
+				}
+				if (leafOf(a).w < 20) {
+					showAluError((t) => t.errAluLeaf);
+					return;
+				}
+				const { oversize } = packBars(aluBars(a), getSettings());
+				if (oversize.length) {
+					showAluError((t) => `${t.errAluBar} ${ltr(oversize[0].a)} ${t.cm}`);
+					return;
+				}
+				if (index >= 0) items[index] = a;
+				else items.push(a);
+				saveAndRender();
+				stopAluEdit();
+			}
+
+			function startAluEdit(id) {
+				const a = aluItems().find((item) => item.id === id);
+				editingAlu = id;
+				el("aluType").value = a.type;
+				fillAluBars();
+				for (const [k, field] of Object.entries(ALU_FIELDS)) el(field).value = a[k];
+				fillAluOpenings();
+				for (const [k, field] of Object.entries(ALU_CHOICES)) el(field).value = a[k];
+				showAluError();
+				chooseForm("alu");
+				el("aluFormTitle").scrollIntoView({ behavior: "smooth", block: "center" });
+			}
+
+			function stopAluEdit() {
+				editingAlu = null;
+				showAluError();
+				updateForm();
+				render();
+			}
+
+			function duplicateAlu(id) {
+				const items = aluItems();
+				const index = items.findIndex((a) => a.id === id);
+				const next = Math.max(Date.now(), ...items.map((a) => a.id + 1));
+				items.splice(index + 1, 0, { ...items[index], id: next });
+				saveAndRender();
+			}
+
+			function removeAlu(id) {
+				currentClient().alu = aluItems().filter((a) => a.id !== id);
+				saveAndRender();
+			}
+
+			// Each leaf is a frame of four bars, measured outside. Rounded down to
+			// the millimetre so that the leaves always fit.
+			const leafOf = (a) => ({
+				w: Math.floor(((a.w - (a.leaves - 1) * LEAF_GAP) / a.leaves) * 10 + 1e-6) / 10,
+				h: a.h,
+			});
+
+			// Bars of an item, by the length of their long side
+			function aluBars(a, label = "") {
+				const { w, h } = leafOf(a);
+				const qty = 2 * a.leaves * a.qty;
+				return [["aluUpright", h], ["aluRail", w]].map(([part, length]) => ({
+					part,
+					a: length,
+					qty,
+					unit: label,
+				}));
+			}
+
+			// Glass or panel of one leaf
+			function fillingOf(a, s) {
+				const { w, h } = leafOf(a);
+				const { face, rebate } = BARS[a.bar];
+				const less = 2 * (face - rebate + s.glassPlay / 10);
+				return { a: round1(w - less), b: round1(h - less) };
+			}
+
+			// Shares the pieces between as few bars as possible, in mm. The section
+			// is not symmetrical, so pieces cannot be turned over to nest their
+			// 45° ends: each one takes its long side and two slanted cuts.
+			function packBars(pieces, s) {
+				const size = Math.round(s.barLength * 10);
+				const cut = Math.ceil(2 * Math.SQRT2 * s.kerf);
+				const list = pieces.flatMap((p) =>
+					Array.from({ length: p.qty }, () => ({ ...p, need: Math.round(p.a * 10) + cut })),
+				);
+				const oversize = pieces.filter((p) => Math.round(p.a * 10) + cut > size);
+				const fits = list.filter((p) => p.need <= size).sort((p, q) => q.need - p.need);
+
+				// each piece goes to the fullest bar that can take it
+				const best = [];
+				for (const p of fits) {
+					const bar = best
+						.filter((b) => b.left >= p.need)
+						.sort((b, c) => b.left - c.left)[0];
+					if (bar) {
+						bar.left -= p.need;
+						bar.pieces.push(p);
+					} else best.push({ left: size - p.need, pieces: [p] });
+				}
+				// or each bar in turn is filled as much as it can be
+				const full = [];
+				let rest = fits.length <= 150 ? fits : [];
+				while (rest.length) {
+					const from = new Array(size + 1).fill(null); // length -> last piece
+					from[0] = -1;
+					rest.forEach((p, i) => {
+						for (let n = size - p.need; n >= 0; n--)
+							if (from[n] !== null && from[n + p.need] === null) from[n + p.need] = i;
+					});
+					let n = size;
+					while (from[n] === null) n--;
+					const left = size - n;
+					const taken = new Set();
+					for (; n > 0; n -= rest[from[n]].need) taken.add(from[n]);
+					full.push({ left, pieces: rest.filter((_, i) => taken.has(i)) });
+					rest = rest.filter((_, i) => !taken.has(i));
+				}
+				return { bars: full.length && full.length < best.length ? full : best, oversize, cut };
+			}
+
+			// Everything to cut and to buy for the aluminium
+			function countAlu(s) {
+				const items = aluItems();
+				const groups = new Map(); // one per profile and color
+				const pieces = [];
+				let [glass, panel, hinges, handles, brackets] = [0, 0, 0, 0, 0];
+				items.forEach((a, i) => {
+					const label = `A${i + 1}`;
+					const bars = aluBars(a, label);
+					const key = `${a.bar} ${a.color}`;
+					if (!groups.has(key)) groups.set(key, []);
+					groups.get(key).push(...bars);
+					const leaves = a.leaves * a.qty;
+					const filling = fillingOf(a, s);
+					const area = (filling.a * filling.b * leaves) / 10000;
+					if (a.fill === "glass") glass += area;
+					if (a.fill === "panel") panel += area;
+					pieces.push([
+						...bars.map((p) => ({ ...p, bar: a.bar })),
+						a.fill === "mdf"
+							? { part: "aluPanel", ...filling, qty: leaves, mat: PANEL_MM, edge: 0, color: "" }
+							: { part: a.fill, ...filling, qty: leaves },
+					]);
+					brackets += 4 * leaves;
+					if (a.opening !== "fixed") {
+						hinges += leaves * (a.h > 160 ? 3 : 2);
+						handles += a.qty; // two leaves share one
+					}
+				});
+				const oversize = [];
+				const count = {}; // bars to buy, by profile
+				const bars = [...groups].map(([key, list]) => {
+					const [bar, color] = key.split(" ");
+					const packed = packBars(list, s);
+					oversize.push(...packed.oversize);
+					count[bar] = (count[bar] || 0) + packed.bars.length;
+					return { bar, color, ...packed };
+				});
+				const m2 = (n) => Math.round(n * 100) / 100;
+				return {
+					count: items.length,
+					pieces,
+					bars: bars.filter((group) => group.bars.length),
+					oversize,
+					costs: (t) =>
+						[
+							...Object.entries(count).map(([bar, n]) => [
+								`${t.barName} ${ltr(bar)} (${ltr(s.barLength / 100)} ${t.meter})`,
+								n,
+								s[`bar_${bar}`],
+							]),
+							[t.costGlass, m2(glass), s.glassPrice],
+							[t.costAluPanel, m2(panel), s.aluPanelPrice],
+							[t.costBrackets, brackets, s.bracketPrice],
+							[t.costAluHinges, hinges, s.aluHingePrice],
+							[t.costAluHandles, handles, s.aluHandlePrice],
+						].filter(([, qty]) => qty),
+				};
+			}
+
+			// Bars cut the same way are drawn once
+			function barFigure({ bar, color, bars, cut }, s) {
+				const t = i18n[lang];
+				const size = s.barLength * 10;
+				const H = 230;
+				const slope = BARS[bar].face * 10;
+				const same = new Map();
+				bars.forEach((b) => {
+					const key = b.pieces.map((p) => `${p.unit} ${p.a}`).join();
+					if (!same.has(key)) same.set(key, { ...b, times: 0 });
+					same.get(key).times++;
+				});
+				return [...same.values()]
+					.map(({ pieces, left, times }) => {
+						let x = cut / 2;
+						const shapes = pieces.map((p) => {
+							const long = p.a * 10;
+							const x0 = x;
+							x += p.need;
+							const text = `${p.unit} ${p.a}`;
+							const font = Math.min(105, (long - 2 * slope) / (text.length * 0.6));
+							return `<path d="M${x0} ${H}H${x0 + long}L${x0 + long - slope} 0H${x0 + slope}Z" fill="${ALU_COLORS[color]}" stroke="#0f172a" stroke-width="8"/><text x="${x0 + long / 2}" y="${H / 2}" font-size="${font}" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="${inkOn(color)}">${text}</text>`;
+						});
+						return `<figure><figcaption>${t.barName} ${ltr(BARS[bar].name)} - ${t.aluColors[color]} - ${t.barTimes} ${ltr(times)} - ${t.barLeft} ${ltr(round1(left / 10))}</figcaption><svg viewBox="-6 -6 ${size + 12} ${H + 12}" direction="ltr" role="img"><rect width="${size}" height="${H}" fill="#e2e8f0" stroke="#94a3b8" stroke-width="6" stroke-dasharray="30 20"/>${shapes.join("")}</svg></figure>`;
+					})
+					.join("");
+			}
+
+			// Front view, with the 45° joints and the size
+			function aluSvg(a) {
+				const { face } = BARS[a.bar];
+				const color = ALU_COLORS[a.color];
+				const line = inkOn(a.color);
+				const leaf = leafOf(a);
+				const unit = Math.max(a.w, a.h) / 100;
+				const fill = { glass: "#d5e9f5", mdf: "#c9a77c", panel: color }[a.fill];
+				const poly = (points, style) =>
+					`<polygon points="${points.map((p) => p.join()).join(" ")}" ${style}/>`;
+				const stroke = `stroke="${line}" stroke-width="${0.35 * unit}" stroke-linejoin="round"`;
+				const parts = [];
+				for (let n = 0; n < a.leaves; n++) {
+					const x = n * (leaf.w + LEAF_GAP);
+					const out = [[x, 0], [x + leaf.w, 0], [x + leaf.w, a.h], [x, a.h]];
+					const inn = [
+						[x + face, face],
+						[x + leaf.w - face, face],
+						[x + leaf.w - face, a.h - face],
+						[x + face, a.h - face],
+					];
+					parts.push(poly(inn, `fill="${fill}" ${stroke}`));
+					for (let i = 0; i < 4; i++) {
+						const j = (i + 1) % 4;
+						parts.push(poly([out[i], out[j], inn[j], inn[i]], `fill="${color}" ${stroke}`));
+					}
+					parts.push(poly(out, `fill="none" stroke="#0f172a" stroke-width="${0.5 * unit}"`));
+					if (a.opening === "fixed") continue;
+					const right = a.opening === "right" || (a.opening === "double" && n === 1);
+					const [hinge, free] = right ? [1, 0] : [0, 1];
+					const mid = [inn[free][0], a.h / 2];
+					const dash = a.fill === "panel" ? line : "#0f172a";
+					parts.push(
+						`<polyline points="${[inn[hinge], mid, inn[3 - hinge]].map((p) => p.join()).join(" ")}" fill="none" stroke="${dash}" stroke-width="${0.3 * unit}" stroke-dasharray="${2 * unit} ${1.5 * unit}"/>`,
+					);
+					// two leaves share one handle
+					if (a.opening === "double" && n === 1) continue;
+					const hx = x + (right ? face / 2 : leaf.w - face / 2);
+					const long = Math.min(12, a.h / 6);
+					parts.push(
+						`<line x1="${hx}" x2="${hx}" y1="${a.h / 2 - long / 2}" y2="${a.h / 2 + long / 2}" stroke="${line}" stroke-width="${1.4 * unit}" stroke-linecap="round"/>`,
+					);
+				}
+				const font = 6 * unit;
+				const pad = 10 * unit;
+				const text = `font-size="${font}" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#0f172a"`;
+				parts.push(
+					`<text x="${a.w / 2}" y="${a.h + pad / 2}" ${text}>${a.w}</text>`,
+					`<text transform="translate(${-pad / 2} ${a.h / 2}) rotate(-90)" ${text}>${a.h}</text>`,
+				);
+				return `<svg viewBox="${-pad} ${-unit} ${a.w + pad + unit} ${a.h + pad + unit}" direction="ltr" role="img">${parts.join("")}</svg>`;
+			}
+
+			// Cards and drawings
+			function showAlu(locked) {
+				const t = i18n[lang];
+				const items = aluItems();
+				const nameOf = (a, i) =>
+					`${ltr(`A${i + 1}`)} - ${t.aluTypes[a.type]} ${ltr(`${a.w}×${a.h}`)} ${t.cm}${a.qty > 1 ? ` ${ltr(`(× ${a.qty})`)}` : ""}`;
+				const openingOf = (a) => (a.opening === "fixed" ? t.aluFixed : t.openings[a.opening]);
+				el("aluSettings").hidden = !aluOpen && !items.length;
+				el("aluList").innerHTML = items
+					.map(
+						(a, i) => `
+        <div class="unit-item${a.id === editingAlu ? " editing" : ""}">
+          <div class="unit-side">
+            <span class="unit-num">${ltr(`A${i + 1}`)}</span>
+            <div class="unit-colors"><span class="swatch" style="background:${ALU_COLORS[a.color]}"></span></div>
+          </div>
+          <div class="unit-info">
+            <div class="unit-head">${t.aluTypes[a.type]} - ${ltr(`${a.w}×${a.h}`)} ${t.cm}${a.qty > 1 ? ` ${ltr(`(× ${a.qty})`)}` : ""}</div>
+            <div>${ltr(BARS[a.bar].name)}</div>
+            <div>${ltr(a.leaves)} - ${openingOf(a)}</div>
+            <div>${t.aluFills[a.fill]}</div>
+          </div>
+          <button class="del" onclick="removeAlu(${a.id})"${locked} title="${t.remove}" aria-label="${t.remove}">×</button>
+          <div class="unit-actions">
+            <button onclick="startAluEdit(${a.id})"${locked}>${t.edit}</button>
+            <button onclick="duplicateAlu(${a.id})"${locked}>${t.duplicate}</button>
+          </div>
+        </div>
+      `,
+					)
+					.join("");
+				el("aluView").innerHTML =
+					items
+						.map((a, i) => `<figure><figcaption>${nameOf(a, i)}</figcaption>${aluSvg(a)}</figure>`)
+						.join("") || `<p class="placeholder">${t.aluEmpty}</p>`;
+			}
+
 			/* ---------- Rendering ---------- */
 
 			let currentClashes = new Map();
@@ -2783,7 +3455,7 @@
 				el("openBtn").textContent = doorsOpen ? t.closeDoors : t.openDoors;
 
 				// One edit at a time: finish or cancel it first
-				const locked = editingId === null ? "" : " disabled";
+				const locked = isEditing() ? " disabled" : "";
 				// Walls, or corners for a corner cabinet
 				const wallButtons = (u) => {
 					const corner = u.type === "corner";
@@ -2835,13 +3507,14 @@
         </div>
       `,
 					)
-					.join("") || `<p class="placeholder">${t.noUnits}</p>`;
+					.join("") || (aluItems().length ? "" : `<p class="placeholder">${t.noUnits}</p>`);
+				showAlu(locked);
 
 				const rows = [];
 				// thickness -> number of sheets, and whether backs are cut from them
 				const boards = new Map();
 				const board = (mm) => {
-					if (!boards.has(mm)) boards.set(mm, { sheets: 0, forBacks: false });
+					if (!boards.has(mm)) boards.set(mm, { sheets: 0, forBacks: false, forPanels: false });
 					return boards.get(mm);
 				};
 				const groups = new Map(); // one group per sheet material
@@ -2864,6 +3537,7 @@
 
 						const separate = p.mat !== "main";
 						if (separate && p.part === "back") board(p.mat).forBacks = true;
+						if (p.part === "aluPanel") board(p.mat).forPanels = true;
 						const color = separate && isThin(p.mat) ? "" : p.color;
 						const key = `${p.mat} ${color}`;
 						if (!groups.has(key)) groups.set(key, []);
@@ -2901,6 +3575,20 @@
 						`<tr><th scope="row">${t.topTitle}</th><td>${t.topNames[material]} ${ltr(thick)} ${t.cm}<br><small>${t.triangle}</small></td><td>${ltr(`${round1(leg)} × ${round1(leg)}`)}</td><td>1</td></tr>`,
 					),
 				);
+				const alu = countAlu(s);
+				aluItems().forEach((a, i) => {
+					const name = `${ltr(`A${i + 1}`)} (${t.aluTypes[a.type]})`;
+					alu.pieces[i].forEach((p) => {
+						if (p.part === "aluPanel") {
+							countPieces([p], name, null, i, `A${i + 1}`);
+							return;
+						}
+						const bar = p.bar && `${ltr(p.bar)}<br><small>${t.mitre}</small>`;
+						rows.push(
+							`<tr class="${i % 2 ? "alt" : ""}"><th scope="row">${name}</th><td>${t[p.part] || t.aluFills[p.part]} ${bar || ""}</td><td>${ltr(p.bar ? p.a : `${p.a} × ${p.b}`)}</td><td>${p.qty}</td></tr>`,
+						);
+					});
+				});
 				const slabCm =
 					slabs.reduce((sum, slab) => sum + slab.x1 - slab.x0, 0) +
 					triangles.reduce((sum, { leg }) => sum + leg, 0);
@@ -2934,16 +3622,24 @@
 				});
 				el("layouts").innerHTML =
 					layouts.join("") || `<p class="placeholder">${t.noLayout}</p>`;
-				el("oversize").textContent = oversize.length
-					? `${t.errOversize} ${oversize.map((p) => ltr(`#${p.unit} (${p.a}×${p.b})`)).join(", ")}`
-					: "";
+				el("layouts").hidden = el("layoutTitle").hidden = !layouts.length && alu.count > 0;
+				el("oversize").textContent = [
+					oversize.length &&
+						`${t.errOversize} ${oversize.map((p) => ltr(`#${p.unit} (${p.a}×${p.b})`)).join(", ")}`,
+					alu.oversize.length &&
+						`${t.errAluBar} ${alu.oversize.map((p) => ltr(`${p.unit} (${p.a})`)).join(", ")}`,
+				]
+					.filter(Boolean)
+					.join(" - ");
+				el("barBox").hidden = !alu.bars.length;
+				el("barLayouts").innerHTML = alu.bars.map((group) => barFigure(group, s)).join("");
 
 				const edgeM = Math.ceil(edgeCm / 100);
-				if (!units.length) board(3); // keep the usual box on an empty project
+				if (!units.length && !alu.count) board(3); // keep the usual box on an empty project
 				const usedBoards = [...boards].sort(([a], [b]) => a - b);
 				const boardName = (mm) =>
 					`${isThin(mm) ? t.costBack : t.costThickBack} ${mmName(mm)}`;
-				const costs = [
+				let costs = [
 					[t.costMain, mainSheets, s.sheetPrice],
 					...usedBoards.map(([mm, { sheets }]) => [
 						boardName(mm),
@@ -2964,6 +3660,9 @@
 						Math.round(slabCm) / 100,
 						s[`price_${material}`],
 					]);
+				// Without a kitchen, only the lines in use
+				if (alu.count && !units.length) costs = costs.filter(([, qty]) => qty);
+				costs.push(...alu.costs(t));
 				const total = costs.reduce((sum, [, qty, price]) => sum + qty * price, 0);
 				el("costBody").innerHTML = costs
 					.map(
@@ -2976,8 +3675,13 @@
 				el("stSheets").textContent = `${t.stSheets} (${ltr(s.thick)} ${t.mm})`;
 				el("sheetsVal").textContent = mainSheets;
 				el("boardStats").innerHTML = usedBoards
-					.map(([mm, { sheets, forBacks }]) => {
-						const use = forBacks || !units.length ? t.forBacks : t.forDrawers;
+					.map(([mm, { sheets, forBacks, forPanels }]) => {
+						const use =
+							forPanels && !forBacks
+								? t.forPanels
+								: forBacks || !units.length
+									? t.forBacks
+									: t.forDrawers;
 						const label = isThin(mm) ? `${boardName(mm)} (${use})` : boardName(mm);
 						return `<div class="stat"><span>${label}</span><strong>${sheets}</strong></div>`;
 					})
@@ -3243,18 +3947,23 @@
 			}
 
 			function drawCanvas() {
+				// Printed pages show both the kitchen and the aluminium
+				const alu = aluItems().length > 0;
+				el("viewer").hidden = printing ? alu && !units.length : mode === "alu";
+				el("aluView").hidden = printing ? !alu : mode !== "alu";
+				if (el("viewer").hidden) return;
 				const c = el("view");
 				// Match the canvas to its on-screen size to avoid distortion
 				c.width = c.clientWidth;
 				c.height = c.clientHeight;
-				c.style.touchAction = mode === "3d" ? "none" : "pan-y";
+				c.style.touchAction = kitchenMode === "3d" ? "none" : "pan-y";
 				c.style.cursor = "grab";
 				const ctx = c.getContext("2d");
 				const boxes = layoutUnits();
 				const empty = getEmptyWalls(boxes);
 				let spots = [];
 				if (boxes.length || empty.length)
-					spots = (mode === "3d" ? draw3D : draw2D)(ctx, c.width, c.height, boxes, empty);
+					spots = (kitchenMode === "3d" ? draw3D : draw2D)(ctx, c.width, c.height, boxes, empty);
 				showEmptyWalls(spots);
 			}
 
