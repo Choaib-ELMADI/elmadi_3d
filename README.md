@@ -16,7 +16,11 @@ Here, you change the cabinet and everything else follows: the drawing, the piece
 
 ### Start from the shape of the room
 
-Pick a straight, L or U-shaped kitchen, then a worktop: wood, laminate, marble, granite, quartz or stainless steel. For an L or a U, you can put a cabinet in each corner: a diagonal one, or a normal closed one that follows the L.
+Pick a straight, L or U-shaped kitchen, then a worktop: wood, laminate, marble, granite, quartz or stainless steel. For an L or a U, you can put a cabinet in each corner: a diagonal one, or a normal closed one that follows the L. A corner stays empty, with no worktop over it, until you add a cabinet there.
+
+If you know the length of the walls, the height of the ceiling and the height of the worktop, type them in. The app then shows how much room is left on each wall, warns you when the units don't fit, and gives new base cabinets the right height. Wall cabinets go up to the ceiling. Units start from the far end of the side walls and from the middle of the back wall, or from the corner cabinet if there is one.
+
+The kitchen section and the prices section fold into one line each, since you usually set them once. Click the line to open them.
 
 Walls with nothing on them yet are outlined on the floor, so you can see what is left to fill and add a cabinet right there.
 
@@ -33,7 +37,9 @@ There are base, wall, tall and corner cabinets. For each one you choose:
 - the height of the legs, visible or hidden behind a plinth
 - one colour for the body and another for the fronts
 
-Fridges, cookers, dishwashers, washing machines, hoods and microwaves come in standard sizes that you can change. They take their place in the drawing but are left out of the cutting list and the cost, since you don't build them.
+Fridges, cookers, ovens, stoves, sinks, dishwashers, washing machines, hoods, microwaves, TVs, tables and chairs come in standard sizes that you can change. They take their place in the drawing but are left out of the cutting list and the cost, since you don't build them.
+
+Some of them, such as a fridge, an oven or a TV, can stand on a small MDF holder. You choose its height and color, and it is counted like the cabinets.
 
 ### Look at it before you cut it
 

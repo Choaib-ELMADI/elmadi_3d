@@ -395,6 +395,15 @@
 				white-space: nowrap;
 				pointer-events: auto;
 			}
+			#sizeTitle {
+				margin: 4px 0 8px;
+				font-size: 15px;
+			}
+			#sizeInfo {
+				margin-bottom: 12px;
+				font-size: 13px;
+				color: var(--muted);
+			}
 			#heightBox {
 				margin-bottom: 12px;
 			}
@@ -469,8 +478,47 @@
 				padding-bottom: 6px;
 				border-bottom: 3px solid #0f172a;
 			}
-			#worktopBox h3 {
-				margin-top: 0;
+			.fold > summary {
+				display: grid;
+				grid-template-columns: 1fr auto;
+				gap: 2px 12px;
+				align-items: center;
+				padding: 8px 0;
+				cursor: pointer;
+				list-style: none;
+			}
+			.fold > summary::-webkit-details-marker {
+				display: none;
+			}
+			.fold > summary::after {
+				content: "";
+				grid-area: 1 / 2;
+				width: 9px;
+				height: 9px;
+				margin-inline-end: 4px;
+				border: solid var(--text);
+				border-width: 0 2.5px 2.5px 0;
+				transform: rotate(45deg);
+			}
+			.fold[open] > summary::after {
+				transform: rotate(-135deg);
+			}
+			.fold > summary h3 {
+				margin: 0;
+			}
+			.fold > summary div {
+				grid-column: 1 / -1;
+				font-size: 13px;
+				color: var(--muted);
+			}
+			.fold > summary .error {
+				color: #b91c1c;
+			}
+			.fold[open] > summary {
+				margin-bottom: 8px;
+			}
+			.fold[open] > summary div {
+				display: none; /* the fields say it */
 			}
 			#settingsBox {
 				margin-top: 16px;
@@ -623,15 +671,39 @@
 
 			<section class="box no-print">
 				<div id="worktopBox">
-					<h3 id="shapeTitle">سطح العمل</h3>
+					<details id="shapeFold" class="fold">
+					<summary>
+						<h3 id="shapeTitle">سطح العمل</h3>
+						<div id="shapeSum"></div>
+						<div id="shapeErrors"></div>
+					</summary>
 					<div id="topShapes" class="choices"></div>
+					<h4 id="sizeTitle"></h4>
+					<div class="row two" style="margin-bottom: 6px">
+						<div>
+							<label id="lblsizeLeft"></label>
+							<input id="sizeLeft" aria-labelledby="lblsizeLeft" type="number" min="50" max="1500" step="0.1" oninput="changeSize(this, 'left')" />
+						</div>
+						<div>
+							<label id="lblsizeBack"></label>
+							<input id="sizeBack" aria-labelledby="lblsizeBack" type="number" min="50" max="1500" step="0.1" oninput="changeSize(this, 'back')" />
+						</div>
+						<div>
+							<label id="lblsizeRight"></label>
+							<input id="sizeRight" aria-labelledby="lblsizeRight" type="number" min="50" max="1500" step="0.1" oninput="changeSize(this, 'right')" />
+						</div>
+						<div>
+							<label id="lblceilHeight"></label>
+							<input id="ceilHeight" aria-labelledby="lblceilHeight" type="number" min="180" max="500" step="0.1" oninput="changeSize(this, 'ceil')" />
+						</div>
+						<div>
+							<label id="lbltopHeight"></label>
+							<input id="topHeight" aria-labelledby="lbltopHeight" type="number" min="60" max="120" step="0.1" oninput="changeSize(this, 'top')" />
+						</div>
+					</div>
+					<div id="sizeInfo" role="status"></div>
 					<label id="lblMaterial"></label>
 					<div id="topMaterials" class="choices"></div>
-					<div id="heightBox" hidden>
-						<button id="heightBtn" class="secondary" style="width: 100%" onclick="adjustHeights()"></button>
-						<button id="undoHeightBtn" style="width: 100%; margin-top: 8px" onclick="undoHeights()"></button>
-						<div id="heightHint" class="unit-hint"></div>
-					</div>
 					<div id="topFields" class="row">
 						<div>
 							<label id="lblTopThick"></label>
@@ -644,6 +716,12 @@
 						<div id="topPrices">
 							<label id="lblTopPrice"></label>
 						</div>
+					</div>
+					</details>
+					<div id="heightBox" hidden>
+						<button id="heightBtn" class="secondary" style="width: 100%" onclick="adjustHeights()"></button>
+						<button id="undoHeightBtn" style="width: 100%; margin-top: 8px" onclick="undoHeights()"></button>
+						<div id="heightHint" class="unit-hint"></div>
 					</div>
 				</div>
 				<div class="tabs">
@@ -757,6 +835,24 @@
 					<label id="lblCornerStyle"></label>
 					<select id="cornerStyle" aria-labelledby="lblCornerStyle" onchange="changeCornerStyle()"></select>
 				</div>
+				<div id="hostField" style="margin-bottom: 10px" hidden>
+					<label id="lblHost"></label>
+					<select id="host" aria-labelledby="lblHost"></select>
+				</div>
+				<div id="qtyField" style="margin-bottom: 10px" hidden>
+					<label id="lblQty"></label>
+					<input id="qty" aria-labelledby="lblQty" type="number" value="4" min="1" max="20" />
+				</div>
+				<div id="standRow" class="row two" hidden>
+					<div>
+						<label id="lblStand"></label>
+						<input id="stand" aria-labelledby="lblStand" type="number" value="0" min="0" max="120" step="0.5" />
+					</div>
+					<div>
+						<label id="lblStandColor"></label>
+						<select id="standColor" aria-labelledby="lblStandColor"></select>
+					</div>
+				</div>
 				<img id="appliancePic" alt="" hidden />
 				<div class="row two mdf-only not-corner">
 					<div>
@@ -781,7 +877,7 @@
 				<div class="row two mdf-only not-upper">
 					<div>
 						<label id="lblLegs"></label>
-						<input id="legs" aria-labelledby="lblLegs" type="number" value="10" min="0" max="30" step="0.5" />
+						<input id="legs" aria-labelledby="lblLegs" oninput="fitHeight()" type="number" value="10" min="0" max="30" step="0.5" />
 					</div>
 					<div>
 						<label id="lblLegStyle"></label>
@@ -810,7 +906,12 @@
 				<div id="unitsList" style="margin-top: 12px"></div>
 				<div id="aluList"></div>
 
-				<div id="settingsBox"><h3 id="setTitle">المواد والأسعار</h3></div>
+				<div id="settingsBox">
+				<details id="priceFold" class="fold">
+				<summary>
+					<h3 id="setTitle">المواد والأسعار</h3>
+					<div id="priceSum"></div>
+				</summary>
 				<label id="lblAssembly">طريقة التجميع</label>
 				<select id="assembly" aria-labelledby="lblAssembly" style="margin-bottom: 10px">
 					<option value="inside" id="optInside">العلوي/السفلي بين الجوانب</option>
@@ -922,6 +1023,8 @@
 						<input id="bracketPrice" aria-labelledby="lbl_bracketPrice" type="number" min="0" />
 					</div>
 					</div>
+				</div>
+				</details>
 				</div>
 			</section>
 
@@ -1155,6 +1258,51 @@
 						${[110, 142, 174].map((y) => [398, 425, 452].map((x) => `<circle cx="${x}" cy="${y}" r="9" fill="#94a3b8"/>`).join("")).join("")}<rect x="388" y="215" width="74" height="34" rx="6" fill="#64748b"/>`,
 				},
 			};
+			// "holder": usual height of the MDF table under it. "onTop": set in the
+			// worktop, over a low unit. "free": stands in the middle of the room.
+			for (const type of ["fridge", "fridgeWide", "dishwasher", "washer", "microwave"])
+				APPLIANCES[type].holder = 0;
+			const WOOD = "#c48a4f";
+			Object.assign(APPLIANCES, {
+				oven: {
+					w: 60, h: 60, d: 56, color: "#cbd5e1", under: true, holder: 22,
+					art: `<rect x="3" y="3" width="594" height="594" rx="8" fill="url(#steel)" stroke="#475569" stroke-width="6"/>
+						<rect x="6" y="6" width="588" height="112" fill="#1e293b"/><rect x="225" y="32" width="150" height="60" rx="6" fill="#020617"/><path d="M250 62H290M308 62H350" stroke="#7dd3fc" stroke-width="11"/>
+						${[110, 490].map((x) => `<circle cx="${x}" cy="62" r="32" fill="#cbd5e1" stroke="#64748b" stroke-width="6"/><path d="M${x} 62V36" stroke="#0f172a" stroke-width="8"/>`).join("")}
+						<rect x="28" y="140" width="544" height="430" rx="10" fill="#1e293b"/><rect x="80" y="230" width="440" height="290" rx="12" fill="url(#glass)" stroke="#475569" stroke-width="5"/>
+						<path d="M92 330H508M92 420H508" stroke="#94a3b8" stroke-width="5" opacity=".6"/><rect x="70" y="170" width="460" height="24" rx="12" fill="#cbd5e1"/>`,
+				},
+				stove: {
+					w: 58, h: 5, d: 51, color: "#1e293b", onTop: true, min: { h: 2 },
+					art: `<rect width="580" height="50" fill="#1e293b"/><path d="M0 30H580" stroke="#94a3b8" stroke-width="5"/>${[60, 330].map((x) => `<rect x="${x}" y="4" width="190" height="14" fill="#020617"/>`).join("")}`,
+				},
+				sink: {
+					w: 56, h: 25, d: 46, color: "#cbd5e1", onTop: true, min: { h: 5 },
+					// rim, tap and its spout; the last number is the distance from the back
+					parts: [
+						[0, 0.96, 1, 0.04, 1, 0],
+						[0.47, 0.12, 0.06, 0.84, 0.07, 0.05],
+						[0.47, 0, 0.06, 0.12, 0.42, 0.05],
+					],
+					art: `<rect x="0" y="238" width="560" height="12" fill="#94a3b8"/><rect x="263" y="4" width="34" height="236" rx="10" fill="#94a3b8" stroke="#475569" stroke-width="5"/><rect x="263" y="4" width="34" height="44" rx="10" fill="#cbd5e1" stroke="#475569" stroke-width="5"/>`,
+					topArt: `<rect x="3" y="3" width="554" height="454" rx="24" fill="url(#steel)" stroke="#475569" stroke-width="6"/>
+						<rect x="45" y="95" width="470" height="325" rx="45" fill="#94a3b8" stroke="#475569" stroke-width="7"/><rect x="75" y="125" width="410" height="265" rx="32" fill="#b6c2d1"/>
+						<circle cx="280" cy="258" r="32" fill="#475569" stroke="#1e293b" stroke-width="6"/>`,
+				},
+				tv: {
+					w: 110, h: 68, d: 8, color: "#1e293b", hangs: true, holder: 0, min: { d: 3 },
+					art: `<rect x="3" y="3" width="1094" height="626" rx="10" fill="#020617" stroke="#475569" stroke-width="6"/><rect x="24" y="24" width="1052" height="580" fill="url(#glass)"/>
+						<path d="M24 604V430L420 24H640L60 604Z" fill="#fff" opacity=".12"/><rect x="330" y="634" width="440" height="46" rx="8" fill="#334155"/>`,
+				},
+				table: {
+					w: 120, h: 75, d: 80, color: WOOD, free: true, min: { h: 30 }, max: { d: 140 },
+					art: `<rect x="22" y="30" width="50" height="720" fill="#a8733c" stroke="#5b3a17" stroke-width="5"/><rect x="1128" y="30" width="50" height="720" fill="#a8733c" stroke="#5b3a17" stroke-width="5"/><rect x="3" y="3" width="1194" height="30" fill="${WOOD}" stroke="#5b3a17" stroke-width="5"/>`,
+				},
+				chair: {
+					w: 45, h: 90, d: 45, color: WOOD, free: true, qty: 4,
+					art: `<g fill="${WOOD}" stroke="#5b3a17" stroke-width="5"><rect x="3" y="3" width="40" height="894"/><rect x="407" y="3" width="40" height="894"/><rect x="43" y="3" width="364" height="230"/><rect x="3" y="410" width="444" height="40"/></g>`,
+				},
+			});
 			// Top of the cooker: four burners under their grids
 			const burner = (x, y, r) =>
 				`<circle cx="${x}" cy="${y}" r="${r}" fill="#334155" stroke="#94a3b8" stroke-width="5"/><circle cx="${x}" cy="${y}" r="${r * 0.5}" fill="#0f172a" stroke="#cbd5e1" stroke-width="4"/>`;
@@ -1162,7 +1310,29 @@
 				<rect x="30" y="30" width="540" height="520" rx="14" fill="#1e293b"/>
 				${burner(165, 160, 62)}${burner(435, 160, 50)}${burner(165, 415, 50)}${burner(435, 415, 74)}
 				${[50, 320].map((x) => `<g fill="none" stroke="#020617" stroke-width="13"><rect x="${x}" y="50" width="230" height="480" rx="8"/><path d="M${x} 290H${x + 230}M${x + 115} 50V125M${x + 115} 195V380M${x + 115} 450V530M${x} 160H${x + 75}M${x + 155} 160H${x + 230}M${x} 415H${x + 75}M${x + 155} 415H${x + 230}"/></g>`).join("")}`;
+			APPLIANCES.stove.topArt = `<rect x="3" y="3" width="574" height="504" rx="16" fill="#1e293b" stroke="#475569" stroke-width="6"/>
+				${burner(155, 140, 58)}${burner(425, 140, 48)}${burner(155, 355, 48)}${burner(425, 355, 66)}
+				${[45, 315].map((x) => `<g fill="none" stroke="#020617" stroke-width="12"><rect x="${x}" y="40" width="220" height="410" rx="8"/><path d="M${x} 247H${x + 220}"/></g>`).join("")}
+				${[200, 260, 320, 380].map((x) => `<circle cx="${x}" cy="478" r="14" fill="#cbd5e1"/>`).join("")}`;
 			const isAppliance = (u) => u.type in APPLIANCES;
+			// Stoves and sinks are recognized from above
+			const iconOf = (type) =>
+				APPLIANCES[type].onTop ? APPLIANCES[type].topImage : APPLIANCES[type].image;
+			const isFree = (u) => !!APPLIANCES[u.type]?.free;
+			const isOnTop = (u) => !!APPLIANCES[u.type]?.onTop;
+			const hasHolder = (type) => APPLIANCES[type]?.holder !== undefined;
+
+			// Boxes of an appliance, as fractions of its size: x, y from the top, w, h,
+			// d and distance from the back
+			function partsOf(u) {
+				if (u.type !== "tv") return APPLIANCES[u.type].parts || [[0, 0, 1, 1, 1]];
+				if (!u.stand) return [[0, 0, 1, 0.93, 1]]; // on the wall, without its foot
+				const thin = Math.min(6, u.d) / u.d;
+				return [
+					[0, 0, 1, 0.93, thin, (1 - thin) / 2],
+					[0.3, 0.93, 0.4, 0.07, 0.6, 0.2],
+				];
+			}
 
 			const pictureOf = (w, h, art) => {
 				const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * 10}" height="${h * 10}" viewBox="0 0 ${w * 10} ${h * 10}" preserveAspectRatio="none"><defs><linearGradient id="steel"><stop stop-color="#cbd5e1"/><stop offset=".35" stop-color="#f1f5f9"/><stop offset="1" stop-color="#b6c2d1"/></linearGradient><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#64748b"/><stop offset=".5" stop-color="#1e293b"/><stop offset="1" stop-color="#0f172a"/></linearGradient></defs>${art}</svg>`;
@@ -1259,7 +1429,12 @@
 					addTitle: "إضافة وحدة مطبخ (MDF)",
 					lblType: "النوع",
 					topTitle: "سطح العمل",
+					boardName: "لوح MDF",
 					shapeTitle: "شكل المطبخ وسطح العمل",
+					foldWalls: "الحيطان",
+					foldCeil: "السقف",
+					foldTop: "سطح العمل",
+					comma: "، ",
 					clashOpen: "لا تُفتح في نفس الوقت مع",
 					clashBody: "عند الفتح تصطدم بـ",
 					lblLegs: "ارتفاع الأرجل (سم)",
@@ -1272,6 +1447,18 @@
 					corners: { left: "الزاوية اليسرى", right: "الزاوية اليمنى" },
 					cutCorner: "قص زاوية",
 					cutNotch: "قص مربع من الزاوية",
+					gluedLegs: "3 شرائح ملصقة لكل رجل",
+					lblHost: "فوق الوحدة",
+					noHosts: "لا توجد وحدة سفلية متاحة",
+					onHost: "فوق الوحدة",
+					noHost: "غير معروض: اضغط على «تعديل» واختر الوحدة التي يوضع فوقها.",
+					errHost: "أضف أولاً وحدة سفلية فارغة لوضعه فوقها.",
+					errHostWidth: "أعرض من الوحدة التي تحته: اختر وحدة أعرض أو صغّر العرض.",
+					lblQty: "عدد الكراسي",
+					lblStand: "ارتفاع الحامل تحته (سم)، 0 = بدون",
+					lblStandColor: "لون الحامل",
+					standText: "حامل MDF (محسوب):",
+					errStand: "ارتفاع الحامل: 0 بدون حامل، أو 5 سم على الأقل.",
 					lblCornerStyle: "شكل الزاوية",
 					cornerStyles: { diagonal: "مائلة (باب واحد)", square: "عادية 90° (مغلقة بدون أبواب)" },
 					cornerTypes: { diagonal: "زاوية مائلة (سفلية)", square: "زاوية عادية (سفلية)" },
@@ -1332,6 +1519,16 @@
 					costBrackets: "زوايا التجميع",
 					forPanels: "تعبئة",
 					addHere: "+ إضافة هنا",
+					sizeTitle: "قياسات المطبخ",
+					wallLength: "طول الحائط (سم)",
+					lblceilHeight: "ارتفاع السقف عن الأرض (سم)",
+					sizeCeil: "وحدات تتجاوز السقف:",
+					lbltopHeight: "ارتفاع سطح العمل عن الأرض (سم)",
+					auto: "تلقائي",
+					sizeFree: "المساحة الباقية:",
+					sizeOver: "الوحدات أطول من الحائط بـ",
+					sizeFull: "ممتلئ تماماً",
+					sizeTall: "وحدات أعلى من سطح العمل:",
 					heightBtn: "ضبط ارتفاع الوحدات السفلية",
 					undoHeightBtn: "تراجع عن ضبط الارتفاع",
 					heightHint: "لتصل إلى سطح العمل. ارتفاعه من الأسفل (سم):",
@@ -1340,7 +1537,7 @@
 					stripText: "شريط MDF تحت سطح العمل (سم):",
 					removeStrip: "إزالة الشريط",
 					autoCorner: "أضيفت تلقائياً لملء الزاوية",
-					walls: { left: "الحائط الأيسر", back: "الحائط الأوسط", right: "الحائط الأيمن" },
+					walls: { left: "الحائط الأيسر", back: "الحائط الأوسط", right: "الحائط الأيمن", room: "وسط الغرفة" },
 					lblTopThick: "السُمك (سم)",
 					lblTopOver: "البروز (سم)",
 					lblTopPrice: "السعر (درهم/م)",
@@ -1424,6 +1621,12 @@
 						washer: "غسالة ملابس",
 						hood: "شفاط",
 						microwave: "ميكروويف",
+						oven: "فرن",
+						stove: "موقد (بلاك)",
+						sink: "مغسلة",
+						tv: "تلفاز",
+						table: "طاولة",
+						chair: "كراسي",
 					},
 					cm: "سم",
 					m2: "م²",
@@ -1440,6 +1643,8 @@
 						aluPanel: "لوح تعبئة",
 						strip: "شريط تحت سطح العمل",
 						plinth: "لوح تغطية الأرجل",
+						holderTop: "سطح الحامل",
+						holderLeg: "أرجل الحامل",
 						drawerFront: "واجهات الأدراج",
 						drawerSide: "جوانب الأدراج",
 						drawerEnd: "أمام/خلف الأدراج",
@@ -1514,7 +1719,12 @@
 					addTitle: "Ajouter un caisson MDF",
 					lblType: "Type",
 					topTitle: "Plan de travail",
+					boardName: "Panneau MDF",
 					shapeTitle: "Forme de la cuisine et plan de travail",
+					foldWalls: "murs",
+					foldCeil: "plafond",
+					foldTop: "plan de travail",
+					comma: ", ",
 					clashOpen: "Ne s'ouvre pas en même temps que",
 					clashBody: "En s'ouvrant, heurte",
 					lblLegs: "Hauteur des pieds (cm)",
@@ -1527,6 +1737,18 @@
 					corners: { left: "Angle gauche", right: "Angle droit" },
 					cutCorner: "coin coupé",
 					cutNotch: "angle à découper",
+					gluedLegs: "3 bandes collées par pied",
+					lblHost: "Sur le caisson",
+					noHosts: "Aucun caisson bas libre",
+					onHost: "Sur le caisson",
+					noHost: "Non affiché : cliquez sur « Modifier » et choisissez le caisson qui le porte.",
+					errHost: "Ajoutez d'abord un caisson bas libre pour le poser dessus.",
+					errHostWidth: "Plus large que le caisson qui le porte : choisissez un caisson plus large ou réduisez la largeur.",
+					lblQty: "Nombre de chaises",
+					lblStand: "Hauteur du support (cm), 0 = sans",
+					lblStandColor: "Couleur du support",
+					standText: "Support MDF (compté) :",
+					errStand: "Hauteur du support : 0 pour aucun, ou 5 cm au minimum.",
 					lblCornerStyle: "Forme de l'angle",
 					cornerStyles: { diagonal: "Diagonal (1 porte)", square: "Normal à 90° (fermé, sans porte)" },
 					cornerTypes: { diagonal: "Angle diagonal (bas)", square: "Angle normal (bas)" },
@@ -1587,6 +1809,16 @@
 					costBrackets: "Équerres d'angle",
 					forPanels: "remplissage",
 					addHere: "+ Ajouter ici",
+					sizeTitle: "Dimensions de la cuisine",
+					wallLength: "Longueur du mur (cm)",
+					lblceilHeight: "Hauteur sous plafond (cm)",
+					sizeCeil: "Éléments qui dépassent le plafond :",
+					lbltopHeight: "Hauteur du plan de travail (cm)",
+					auto: "Auto",
+					sizeFree: "Place restante :",
+					sizeOver: "Les éléments dépassent le mur de",
+					sizeFull: "Mur rempli exactement",
+					sizeTall: "Éléments plus hauts que le plan de travail :",
 					heightBtn: "Ajuster la hauteur des éléments bas",
 					undoHeightBtn: "Annuler l'ajustement",
 					heightHint: "Pour toucher le plan de travail. Hauteur de son dessous (cm) :",
@@ -1595,7 +1827,7 @@
 					stripText: "Bande MDF sous le plan de travail (cm) :",
 					removeStrip: "Retirer la bande",
 					autoCorner: "Ajouté automatiquement pour l'angle",
-					walls: { left: "Mur gauche", back: "Mur du fond", right: "Mur droit" },
+					walls: { left: "Mur gauche", back: "Mur du fond", right: "Mur droit", room: "Centre de la pièce" },
 					lblTopThick: "Épaisseur (cm)",
 					lblTopOver: "Débord (cm)",
 					lblTopPrice: "Prix (MAD/m)",
@@ -1679,6 +1911,12 @@
 						washer: "Lave-linge",
 						hood: "Hotte",
 						microwave: "Micro-ondes",
+						oven: "Four",
+						stove: "Plaque de cuisson",
+						sink: "Évier",
+						tv: "Télévision",
+						table: "Table",
+						chair: "Chaises",
 					},
 					cm: "cm",
 					m2: "m²",
@@ -1695,6 +1933,8 @@
 						aluPanel: "Panneau de remplissage",
 						strip: "Bande sous plan",
 						plinth: "Plinthe",
+						holderTop: "Dessus du support",
+						holderLeg: "Pieds du support",
 						drawerFront: "Façades de tiroir",
 						drawerSide: "Côtés de tiroir",
 						drawerEnd: "Avant/arrière de tiroir",
@@ -1855,6 +2095,95 @@
 
 			// Walls of each kitchen shape, from left to right as seen from the room,
 			// and the angles from which the shape is best seen in 3D
+			// Lengths of the walls, and heights of the ceiling and the worktop, in cm, when
+			// they are given. The kitchen follows its units otherwise.
+			const SIZE_FIELDS = { left: "sizeLeft", back: "sizeBack", right: "sizeRight", ceil: "ceilHeight", top: "topHeight" };
+			const isWall = (key) => key !== "ceil" && key !== "top";
+			const wallSize = (wall) => getWorktop().sizes?.[wall] || 0;
+			// The walls are drawn as soon as one of their sizes is known
+			const hasRoom = () => [...wallsOf(), "ceil"].some(wallSize);
+
+			function changeSize(input, key) {
+				const n = parseFloat(input.value);
+				const empty = input.value.trim() === "" && !input.validity.badInput;
+				const valid = empty || (n >= +input.min && n <= +input.max);
+				input.setCustomValidity(valid ? "" : "range");
+				if (valid) {
+					const { sizes } = getWorktop();
+					setWorktop({ sizes: { ...sizes, [key]: empty ? null : round1(n) } });
+					fitHeight();
+				} else showSizes(layoutUnits());
+			}
+
+			// A new low unit reaches the worktop when its height is given
+			function fitHeight() {
+				if (!wallSize("top") || editingId || !["base", "corner"].includes(el("type").value)) return;
+				const h = round1(counterLevel() - (parseFloat(el("legs").value) || 0));
+				if (h >= +el("h").min) el("h").value = h;
+			}
+
+			// The kitchen in one line, shown while its section is closed
+			function kitchenLine() {
+				const t = i18n[lang];
+				const { shape, material } = getWorktop();
+				const line = [
+					t.shapes[shape],
+					material === "none" ? `${t.foldTop}: ${t.topNames.none}` : t.topNames[material],
+				];
+				const walls = wallsOf();
+				if (walls.some(wallSize))
+					line.push(`${t.foldWalls} ${ltr(walls.map((w) => wallSize(w) || "?").join(" / "))} ${t.cm}`);
+				if (wallSize("ceil")) line.push(`${t.foldCeil} ${ltr(wallSize("ceil"))} ${t.cm}`);
+				if (wallSize("top")) line.push(`${t.foldTop} ${ltr(wallSize("top"))} ${t.cm}`);
+				return line.join(t.comma);
+			}
+
+			// These are set once: they start open only for a kitchen that is still blank
+			function foldSections() {
+				el("shapeFold").open = !units.length && !Object.values(getWorktop().sizes ?? {}).some(Boolean);
+				el("priceFold").open = false;
+			}
+
+			// What is left on each wall, under the fields
+			function showSizes(boxes) {
+				const t = i18n[lang];
+				const lines = [];
+				const cm = (n) => `${ltr(round1(n))} ${t.cm}`;
+				const straight = wallsOf().length === 1;
+				for (const [key, id] of Object.entries(SIZE_FIELDS)) {
+					const input = el(id);
+					if (input.parentElement.hidden) continue;
+					const name = !isWall(key) || straight ? "" : `${t.walls[key]} - `;
+					if (input.validity.customError) {
+						const label = el(`lbl${id}`).textContent;
+						lines.push(["error", `${label}: ${t.errRange} ${input.min} ${t.to} ${input.max}`]);
+					} else if (isWall(key) && wallSize(key)) {
+						const free = round1(wallSize(key) - boxes.needs[key]);
+						if (free < 0) lines.push(["error", `${name}${t.sizeOver} ${cm(-free)}`]);
+						else lines.push(["", free ? `${name}${t.sizeFree} ${cm(free)}` : `${name}${t.sizeFull}`]);
+					}
+				}
+				if (wallSize("top")) {
+					const tall = units.filter(
+						(u) => isCounter(u) && isPlaced(u) && feetOf(u) + u.h - counterLevel() >= MIN_GAP,
+					);
+					const numbers = tall.map((u) => ltr(`#${units.indexOf(u) + 1}`)).join(", ");
+					if (tall.length) lines.push(["error", `${t.sizeTall} ${numbers}`]);
+				}
+				if (wallSize("ceil")) {
+					const over = units.filter((u) =>
+						boxes.some((b) => b.u === u && b.y1 > wallSize("ceil") + 0.05),
+					);
+					const numbers = over.map((u) => ltr(`#${units.indexOf(u) + 1}`)).join(", ");
+					if (over.length) lines.push(["error", `${t.sizeCeil} ${numbers}`]);
+				}
+				const show = (list) => list.map(([c, text]) => `<div class="${c}">${text}</div>`).join("");
+				el("sizeInfo").innerHTML = show(lines);
+				el("shapeSum").innerHTML = kitchenLine();
+				// problems stay visible when the section is closed
+				el("shapeErrors").innerHTML = show(lines.filter(([c]) => c === "error"));
+			}
+
 			const SHAPES = {
 				I: { walls: ["back"], view: [0.45, 0.35], plan: "M4 6H76V20H4Z" },
 				L: { walls: ["left", "back"], view: [-0.55, 0.5], plan: "M4 6H76V20H18V44H4Z" },
@@ -1874,7 +2203,19 @@
 					.forEach((u) => cornerOf(u) && (taken[cornerOf(u)] ??= u));
 				return taken;
 			};
-			const isPlaced = (u) => u.type !== "corner" || cornerUnits()[cornerOf(u)] === u;
+			// Low units that can carry a stove or a sink, one each
+			const canCarry = (u) => isCounter(u) && u.type !== "corner" && u.h <= 100;
+			const carriedBy = (host) => units.find((u) => isOnTop(u) && u.on === host.id);
+			function hostOf(u) {
+				const host = units.find((v) => v.id === u.on && canCarry(v));
+				return host && carriedBy(host) === u ? host : undefined;
+			}
+			// Those still free, or carrying the unit "id"
+			const freeHosts = (id) =>
+				units.filter((v) => canCarry(v) && (carriedBy(v)?.id ?? id) === id);
+
+			const isPlaced = (u) =>
+				isOnTop(u) ? !!hostOf(u) : u.type !== "corner" || cornerUnits()[cornerOf(u)] === u;
 			const wallOf = (u) => (wallsOf().includes(u.wall) ? u.wall : "back");
 
 			const placeOf = (u) => (u.type === "corner" ? cornerOf(u) : wallOf(u));
@@ -1912,6 +2253,11 @@
 
 			// Adds what is in the form to an empty wall
 			function addToWall(wall) {
+				const type = { type: el("type").value };
+				if (isFree(type) || isOnTop(type)) {
+					fillTypes("base"); // these have no wall
+					changeType();
+				}
 				el("wall").value = wall;
 				const count = units.length;
 				addUnit();
@@ -1919,15 +2265,68 @@
 					el("formError").scrollIntoView({ behavior: "smooth", block: "center" });
 			}
 
+			// Walls as drawn in 3D, once some of their sizes are known: those without
+			// a length follow the units
+			function wallAreas(boxes) {
+				if (!hasRoom()) return [];
+				const used = (w) => boxes.some((b) => b.wall === w || b.corner === w);
+				const least = EMPTY.depth + EMPTY.gap + EMPTY.length;
+				const room = boxes[0]?.room ?? 0;
+				const both = used("left") && used("right");
+				const back = wallSize("back") || (used("back") || both ? 0 : least);
+				const width = both ? room : Math.max(room, back);
+				// units of the right wall are drawn from x = room
+				const x0 = used("right") ? room - width : 0;
+				const x1 = x0 + width;
+				const y1 = wallSize("ceil") || Math.max(120, ...boxes.map((b) => b.y1)) + 15;
+				return wallsOf().map((wall) => {
+					const size = wallSize(wall);
+					const long = Math.max(size, boxes.needs?.[wall] ?? 0) || least;
+					const place = {
+						back: { x0, x1, z0: 0, z1: 0 },
+						left: { x0, x1: x0, z0: 0, z1: long },
+						right: { x0: x1, x1, z0: 0, z1: long },
+					}[wall];
+					return { wall, size, y0: 0, y1, ...place };
+				});
+			}
+
 			// Places kept for the walls without units, in cm around the kitchen
 			const EMPTY = { depth: 60, gap: 5, length: 120, height: 85 };
-			function getEmptyWalls(boxes) {
+			function getEmptyWalls(all) {
+				const boxes = all.filter((b) => b.wall !== "room");
 				const walls = wallsOf();
 				if (walls.length < 2 || printing) return [];
 				const used = (w) => boxes.some((b) => b.wall === w && !b.corner);
 				const cabinet = (w) => boxes.find((b) => b.corner === w);
 				const { depth, gap, length } = EMPTY;
 				const side = depth + gap;
+				const areas = wallAreas(all);
+				if (areas.length) {
+					// inside the room: in the middle of the back wall, at the end of the others
+					const back = areas.find((a) => a.wall === "back");
+					return areas
+						.filter(({ wall }) => !used(wall))
+						.map(({ wall, x0, x1, z1 }) => {
+							if (wall === "back") {
+								const from = cabinet("left")?.x1 ?? x0 + (walls.includes("left") ? side : 0);
+								const to = cabinet("right")?.x0 ?? x1 - (walls.includes("right") ? side : 0);
+								const len = Math.max(30, Math.min(length, to - from));
+								const start = (from + to - len) / 2;
+								return { wall, x0: start, x1: start + len, z0: 0, z1: depth, y0: 0, y1: 0 };
+							}
+							const start = Math.max(cabinet(wall)?.z1 ?? side, z1 - length);
+							return {
+								wall,
+								x0: wall === "left" ? back.x0 : back.x1 - depth,
+								x1: wall === "left" ? back.x0 + depth : back.x1,
+								z0: start,
+								z1: Math.max(z1, start + 30),
+								y0: 0,
+								y1: 0,
+							};
+						});
+				}
 				const room = boxes[0]?.room ?? 0;
 				let [x0, x1, z0] = [0, room, 0]; // back row
 				const list = [];
@@ -2019,6 +2418,21 @@
 				el("wallField").hidden = places.length < 2;
 			}
 
+			// Units under a stove or a sink
+			function fillHosts() {
+				const t = i18n[lang];
+				const hosts = freeHosts(editingId);
+				fillSelect(
+					el("host"),
+					hosts.length
+						? hosts.map((v) => [
+								v.id,
+								`${ltr(`#${units.indexOf(v) + 1}`)} ${typeName(v)} ${ltr(`${v.w}×${v.h}×${v.d}`)}`,
+							])
+						: [["", t.noHosts]],
+				);
+			}
+
 			// Selects the place of a unit, or the first one if it has none
 			function showPlace(u) {
 				const select = el("wall");
@@ -2034,6 +2448,16 @@
 							`<button onclick="pickShape('${k}')" class="${k === shape ? "active" : ""}" aria-pressed="${k === shape}"><svg viewBox="0 0 80 50"><path d="${plan}" fill="#d97706" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/></svg>${t.shapes[k]}</button>`,
 					)
 					.join("");
+				for (const [key, id] of Object.entries(SIZE_FIELDS)) {
+					el(id).value = wallSize(key) || "";
+					el(id).placeholder = t.auto;
+					el(id).setCustomValidity("");
+					if (!isWall(key)) continue;
+					el(id).parentElement.hidden = !wallsOf().includes(key);
+					el(`lbl${id}`).textContent = wallsOf().length > 1 ? `${t.walls[key]} (${t.cm})` : t.wallLength;
+				}
+				showSizes(layoutUnits());
+				fitHeight();
 				fillPlaces();
 				el("topMaterials").innerHTML = Object.entries(t.topNames)
 					.map(
@@ -2057,23 +2481,26 @@
 
 			// Height of the counter, under the worktop: the top of the highest low unit
 			const MAX_GAP = 20; // cm that can stay free between a low unit and the worktop
+			const maxGap = () => (wallSize("top") ? Infinity : MAX_GAP);
 			function counterLevel() {
+				const { material, thick } = getWorktop();
+				if (wallSize("top")) return round1(wallSize("top") - (material === "none" ? 0 : thick));
 				return Math.max(
 					0,
 					...units
 						.filter((u) => isCounter(u) && u.h <= 100 && isPlaced(u))
-						.map((u) => u.h + (isLow(u) ? u.legs || 0 : 0)),
+						.map((u) => u.h + feetOf(u)),
 				);
 			}
 
-			// Height of the legs, as typed
-			const feetOf = (u) => (isHung(u) || isAppliance(u) ? 0 : u.legs || 0);
+			// Height of the legs, or of the holder of an appliance, as typed
+			const feetOf = (u) => (isHung(u) ? 0 : (isAppliance(u) ? u.stand : u.legs) || 0);
 
 			// The worktop is level: it passes over the units that are a little lower
-			// than the highest one, without changing them
-			function worktopLevel({ y1 }) {
+			// than the highest one, without changing them, and over any lower appliance
+			function worktopLevel({ u, y1 }) {
 				const gap = counterLevel() - y1;
-				return gap > 0 && gap <= MAX_GAP ? y1 + gap : y1;
+				return gap > 0 && (gap <= maxGap() || isAppliance(u)) ? y1 + gap : y1;
 			}
 
 			const MIN_GAP = 0.5; // cm
@@ -2082,25 +2509,29 @@
 			function gapOver(u) {
 				if (!isLow(u) || !isPlaced(u) || getWorktop().material === "none") return 0;
 				const gap = round1(counterLevel() - feetOf(u) - u.h);
-				return gap >= MIN_GAP && gap <= MAX_GAP ? gap : 0;
+				return gap >= MIN_GAP && gap <= maxGap() ? gap : 0;
 			}
 			const stripOf = (u) => (u.strip ? gapOver(u) : 0);
 
 			// Best height for the underside of the worktop: on the highest low unit,
 			// or level with the top of a cooker
 			function bestLevel() {
+				if (wallSize("top")) return counterLevel();
 				const { thick } = getWorktop();
 				const cookers = units.filter((u) => u.type === "cooker" && u.h <= 100);
 				return round1(Math.max(counterLevel(), ...cookers.map((u) => u.h - thick)));
 			}
 
-			// Units with a strip keep their height
+			// Units with a strip keep their height. When the height of the worktop is
+			// given, those that are too tall are adjusted too.
 			function shortUnits() {
-				if (getWorktop().material === "none") return [];
+				const fixed = wallSize("top");
+				if (getWorktop().material === "none" && !fixed) return [];
 				const level = bestLevel();
 				return units.filter((u) => {
 					const gap = round1(level - feetOf(u) - u.h);
-					return isLow(u) && isPlaced(u) && !u.strip && gap >= MIN_GAP && gap <= MAX_GAP;
+					if (!isLow(u) || !isPlaced(u) || level - feetOf(u) < 20) return false;
+					return (!u.strip && gap >= MIN_GAP && gap <= maxGap()) || (fixed && gap <= -MIN_GAP);
 				});
 			}
 
@@ -2135,7 +2566,7 @@
 			}
 
 			function legsOf(u) {
-				if (!feetOf(u)) return 0;
+				if (!feetOf(u) || isAppliance(u)) return 0;
 				// a narrow square corner stands on its three outer corners and the inside one
 				if (isSquare(u)) return u.w - u.d < 25 ? 4 : 6;
 				return u.type === "corner" ? 5 : 2 + 2 * Math.ceil(u.w / 90);
@@ -2144,33 +2575,15 @@
 			// Floor units of a wall, from its corner
 			const floorRow = (boxes, wall) =>
 				boxes
-					.filter((b) => (b.wall === wall || b.corner === wall) && !isHung(b.u))
+					.filter((b) => (b.wall === wall || b.corner === wall) && !isHung(b.u) && !isOnTop(b.u))
 					// a corner cabinet starts both of its walls
 					.map((b) => (b.corner === wall ? { ...b, s0: 0, s1: b.z1 } : b))
 					.sort((a, b) => a.s0 - b.s0);
 
-			const CORNER_LEGS = 4; // under an empty corner
-			const MAX_CORNER = 100; // cm; beyond that the corner is left open
+			const MAX_CORNER = 100; // cm; beyond that the right wall stands apart
 
-			// Closed corners between the back wall and the side walls. Each has the
-			// units on both sides of it, and the one that gives its height.
-			function getCorners(boxes) {
-				const back = floorRow(boxes, "back");
-				return ["left", "right"].flatMap((wall) => {
-					const side = floorRow(boxes, wall)[0];
-					const next = back[wall === "left" ? 0 : back.length - 1];
-					if (!side || !next || boxes.some((b) => b.corner === wall)) return [];
-					// the back row can end far from the right wall
-					if (wall === "right" && side.room - next.s1 > MAX_CORNER) return [];
-					const model =
-						[next, side].find((b) => b.u.type === "base") ||
-						[next, side].find((b) => isCounter(b.u)) ||
-						[next, side].find((b) => b.u.type === "cooker");
-					return model ? [{ wall, side, next, model }] : [];
-				});
-			}
-
-			// Strips between an empty corner and the first fronts, to cut
+			// Strips between a corner cabinet and deeper units next to it, to cut.
+			// A corner without a cabinet stays empty: nothing is drawn or counted there.
 			function getFillers(boxes, T) {
 				const strips = (u, widths) =>
 					widths
@@ -2184,37 +2597,9 @@
 							edge: u.h,
 							color: u.doorColor,
 						}));
-				const diagonal = boxes
+				return boxes
 					.filter((b) => b.corner)
 					.flatMap((b) => strips({ h: b.u.h + stripOf(b.u), doorColor: b.u.doorColor }, [b.gapBack, b.gapSide]));
-				// The board in front of the legs goes around the inside of the corner
-				const plinths = getCorners(boxes).flatMap(({ wall, side, next, model }) => {
-					if (!model.y0 || model.u.legStyle === "legs") return [];
-					const wide = wall === "left" ? next.s0 : side.room - next.s1;
-					return [
-						wide - side.u.d + PLINTH_SETBACK + T,
-						side.s0 - next.u.d + PLINTH_SETBACK,
-					].map((length) => ({
-						part: "plinth",
-						a: round1(length),
-						b: round1(model.y0),
-						qty: 1,
-						mat: "main",
-						edge: 0,
-						color: model.u.color,
-					}));
-				});
-				const empty = getCorners(boxes).flatMap(({ wall, side, next, model }) => {
-					const u = isLow(model.u) ? model.u : units.find(isLow);
-					if (!u) return []; // no MDF to match
-					const wide = wall === "left" ? next.s0 : side.room - next.s1;
-					const { h } = model.u;
-					return strips({ h, doorColor: u.doorColor }, [
-						wide - side.u.d - T,
-						side.s0 - next.u.d - T,
-					]);
-				});
-				return [...diagonal, ...empty, ...plinths];
 			}
 
 			// Triangles of worktop in front of the diagonal cabinets, between the
@@ -2241,17 +2626,14 @@
 			}
 
 			// Worktop pieces. x0 and x1 are measured along the wall, from its corner.
-			// The piece of the back wall also covers the corners, and those of the side
-			// walls start from it, so that together they make one L or U.
+			// Over a corner cabinet, the piece of the back wall also covers the corner, and
+			// the one of the side wall starts from it, so that together they make an L.
 			function worktopSlabs(boxes) {
 				const { material, thick, over } = getWorktop();
 				const slabs = [];
 				if (material === "none" || !boxes.length) return slabs;
 				const { room } = boxes[0];
-				const closed = [
-					...getCorners(boxes).map((c) => c.wall),
-					...boxes.flatMap((b) => b.corner || []),
-				];
+				const closed = boxes.flatMap((b) => b.corner || []);
 				const corner = { left: 0, right: 0 }; // depth covered by the back piece
 				for (const wall of ["back", "left", "right"]) {
 					const row = floorRow(boxes, wall);
@@ -2337,6 +2719,7 @@
 				saveClients();
 				showClient();
 				stopEdit();
+				foldSections();
 				el("aluView").scrollTop = 0;
 			}
 
@@ -2355,6 +2738,7 @@
 					clients.list.push(client);
 				}
 				openClient(client.id);
+				el("shapeFold").open = true;
 				el("clientName").focus();
 			}
 
@@ -2420,9 +2804,16 @@
 					appliance ||
 					(APPLIANCES[formType] && (cabinetSize || { w: 60, h: 72, d: 56 }));
 				if (size) SIZES.forEach((k) => (el(k).value = size[k]));
+				el("stand").value = appliance?.holder ?? 0;
+				if (el("type").value === "oven" && wallSize("top")) {
+					const under = round1(counterLevel() - appliance.h);
+					el("stand").value = under >= 5 ? under : 0;
+				}
+				if (appliance?.qty) el("qty").value = appliance.qty;
 				// width of a corner cabinet along each wall
 				if (el("type").value === "corner" && formType !== "corner") setCornerWidth();
 				else if (formType === "corner" && !appliance) el("w").value = 60;
+				fitHeight();
 				showError();
 				updateForm();
 			}
@@ -2434,6 +2825,7 @@
 				fillSelect(el("legStyle"), Object.entries(t.legStyles));
 				fillSelect(el("cornerStyle"), Object.entries(t.cornerStyles));
 				fillSelect(el("doorColor"), [["", t.sameColor], ...colors]);
+				fillSelect(el("standColor"), colors);
 			}
 
 			// The square corner is just wide enough for the next units to open
@@ -2484,6 +2876,7 @@
 				const other = boxes.find(
 					(b) =>
 						b !== own &&
+						b.wall !== "room" &&
 						(b.corner || own.corner || b.wall !== own.wall) &&
 						unitPanels(b, settings, isPartOpen).some((q) => {
 							const out = q.part && isPartOpen(q.part.u, q.part.key);
@@ -2624,8 +3017,17 @@
 					.forEach((e) => (e.hidden = formType === "upper" || !!appliance));
 				fillOpenings();
 				fillPlaces();
+				fillHosts();
+				const type = { type: formType };
+				if (isFree(type) || isOnTop(type)) el("wallField").hidden = true;
+				el("hostField").hidden = !isOnTop(type);
+				el("qtyField").hidden = !appliance?.qty;
+				el("standRow").hidden = !hasHolder(formType);
+				el("h").min = appliance?.min?.h ?? 20;
+				el("d").min = appliance?.min?.d ?? 20;
+				el("d").max = appliance?.max?.d ?? 80;
 				el("appliancePic").hidden = !appliance;
-				if (appliance) el("appliancePic").src = appliance.image.src;
+				if (appliance) el("appliancePic").src = iconOf(formType).src;
 				el("addTitle").textContent = editing
 					? `${appliance ? t.editApplianceTitle : t.editTitle} ${index + 1}`
 					: appliance
@@ -2650,6 +3052,10 @@
 				showPlace(u);
 				if (isAppliance(u)) {
 					SIZES.forEach((k) => (el(k).value = u[k]));
+					el("stand").value = u.stand || 0;
+					if (u.standColor) el("standColor").value = u.standColor;
+					if (u.qty) el("qty").value = u.qty;
+					if (hostOf(u)) el("host").value = u.on;
 					render();
 					el("addTitle").scrollIntoView({ behavior: "smooth", block: "center" });
 					return;
@@ -2677,7 +3083,9 @@
 
 			function duplicateUnit(id) {
 				const index = units.findIndex((u) => u.id === id);
-				units.splice(index + 1, 0, { ...units[index], id: newId(), auto: false });
+				const copy = { ...units[index], id: newId(), auto: false };
+				if (isOnTop(copy)) copy.on = freeHosts()[0]?.id;
+				units.splice(index + 1, 0, copy);
 				updateForm();
 				saveAndRender();
 			}
@@ -2694,7 +3102,11 @@
 				};
 				const appliance = APPLIANCES[u.type];
 				const fields = appliance
-					? SIZES
+					? [
+							...SIZES,
+							...(hasHolder(u.type) ? ["stand"] : []),
+							...(appliance.qty ? ["qty"] : []),
+						]
 					: u.type === "corner"
 						? [...SIZES, ...(el("cornerStyle").value === "square" ? [] : ["shelves"]), "legs"]
 						: [...SIZES, "doors", "shelves", "dividers", "drawers"];
@@ -2709,7 +3121,7 @@
 						);
 						return;
 					}
-					u[k] = [...SIZES, "legs"].includes(k) ? round1(n) : Math.round(n);
+					u[k] = [...SIZES, "legs", "stand"].includes(k) ? round1(n) : Math.round(n);
 				}
 				u.legs = u.legs ?? 0;
 				u.legStyle = el("legStyle").value;
@@ -2717,6 +3129,23 @@
 					Object.assign(u, { doors: 0, drawers: 0, shelves: 0, dividers: 0, back: 0 });
 					u.opening = "";
 					u.color = u.doorColor = appliance.color;
+					if (u.stand) u.standColor = el("standColor").value;
+					// a TV needs a deeper holder than itself to stand safely
+					if (u.type === "tv") u.d = u.stand ? Math.max(35, u.d) : Math.min(12, u.d);
+					const host = units.find((v) => v.id === +el("host").value);
+					if (isOnTop(u)) u.on = host?.id;
+					const message =
+						u.stand && u.stand < 5
+							? "errStand"
+							: isOnTop(u) && !host
+								? "errHost"
+								: isOnTop(u) && u.w > host.w
+									? "errHostWidth"
+									: null;
+					if (message) {
+						showError((t) => t[message]);
+						return;
+					}
 				} else {
 					u.back = +el("back").value;
 					u.opening = el("opening").value;
@@ -2775,7 +3204,13 @@
 				u.strip = units[index]?.strip ?? false;
 				if (index >= 0) beforeHeights = null;
 				if (index >= 0) units[index] = u;
-				else units.push(u);
+				else {
+					const right = (v) => v.type !== "corner" && !isFree(v) && !isOnTop(v) && wallOf(v) === "right";
+					const first = units.findIndex(right);
+					// from the far right towards the corner, like the left wall
+					if (right(u) && first >= 0 && fromEnd("right")) units.splice(first, 0, u);
+					else units.push(u);
+				}
 				saveAndRender();
 				stopEdit();
 			}
@@ -2932,10 +3367,32 @@
 				return height <= 100 ? 2 : height <= 160 ? 3 : height <= 200 ? 4 : 5;
 			}
 
+			// The holder of an appliance is a small table: a top on four square legs,
+			// each made of strips glued together
+			const HOLDER_LEG = { size: 5, inset: 2, strips: 3 };
+			function holderPieces(u, s) {
+				if (!u.stand) return [];
+				const T = s.thick / 10;
+				const under = u.stand - T;
+				return [
+					["holderTop", u.w, u.d, 1, 2 * (u.w + u.d)],
+					["holderLeg", under, HOLDER_LEG.size, 4 * HOLDER_LEG.strips, 2 * under],
+				].map(([part, a, b, qty, edge]) => ({
+					part,
+					a: round1(a),
+					b: round1(b),
+					qty,
+					mat: "main",
+					edge,
+					cut: 0,
+					color: u.standColor,
+				}));
+			}
+
 			// The assembled carcass, back included, measures exactly w × h × d.
 			// Fronts are overlaid and come in addition to the depth.
 			function getPieces(u, s) {
-				if (isAppliance(u)) return []; // bought, not cut
+				if (isAppliance(u)) return holderPieces(u, s); // bought, only its holder is cut
 				const T = s.thick / 10;
 				const back = backOf(u);
 				const depth = u.d - back / 10;
@@ -3590,6 +4047,8 @@
 				const s = getSettings();
 				const placed = layoutUnits();
 				currentClashes = getClashes(placed);
+				showSizes(placed);
+				el("priceSum").innerHTML = `${t.boardName} ${ltr(s.thick)} ${t.mm}${t.comma}${ltr(s.sheetPrice)} ${t.currency}`;
 				const clashText = (u) => {
 					const clash = currentClashes.get(u);
 					if (!clash) return "";
@@ -3615,6 +4074,11 @@
 				const locked = isEditing() ? " disabled" : "";
 				// Walls, or corners for a corner cabinet
 				const wallButtons = (u) => {
+					if (isFree(u)) return "";
+					if (isOnTop(u)) {
+						const host = hostOf(u);
+						return host ? `<div>${t.onHost} ${ltr(`#${units.indexOf(host) + 1}`)}</div>` : "";
+					}
 					const corner = u.type === "corner";
 					const places = corner ? cornersOf() : wallsOf();
 					if (!places.length || (places.length < 2 && placeOf(u)))
@@ -3642,16 +4106,17 @@
         <div class="unit-item${u.id === editingId ? " editing" : ""}">
           <div class="unit-side">
             <span class="unit-num">${i + 1}</span>
-            ${isAppliance(u) ? `<img class="unit-pic" src="${APPLIANCES[u.type].image.src}" alt="">` : `<div class="unit-colors">${swatch(u.color)}${swatch(u.doorColor)}</div>`}
+            ${isAppliance(u) ? `<img class="unit-pic" src="${iconOf(u.type).src}" alt="">` : `<div class="unit-colors">${swatch(u.color)}${swatch(u.doorColor)}</div>`}
           </div>
           <div class="unit-info">
-            <div class="unit-head">${typeName(u)} - ${ltr(`${u.w}×${u.h}×${u.d}`)} ${t.cm}</div>
+            <div class="unit-head">${typeName(u)}${u.qty > 1 ? ` ${ltr(`(× ${u.qty})`)}` : ""} - ${ltr(`${u.w}×${u.h}×${u.d}`)} ${t.cm}</div>
             ${u.doors ? `<div>${ltr(u.doors)} - ${openingName(u.opening, u.doors)}</div>` : ""}
             <div>${isAppliance(u) ? t.applianceNote : backOf(u) ? partName("back", u) : t.optNoBack}</div>
-            ${feetOf(u) ? `<div>${t.legsText} ${ltr(feetOf(u))} ${t.cm}</div>` : ""}
+            ${isAppliance(u) && u.stand ? `<div>${t.standText} ${ltr(u.stand)} ${t.cm}</div>` : ""}
+            ${feetOf(u) && !isAppliance(u) ? `<div>${t.legsText} ${ltr(feetOf(u))} ${t.cm}</div>` : ""}
             ${u.auto ? `<div>${t.autoCorner}</div>` : ""}
             ${wallButtons(u)}
-            ${!isPlaced(u) ? `<div class="unit-hint">${t.noCorner}</div>` : ""}
+            ${!isPlaced(u) ? `<div class="unit-hint">${isOnTop(u) ? t.noHost : t.noCorner}</div>` : ""}
             ${gapInfo(u)}
             ${clashText(u)}
             ${missingDividers(u) ? `<div class="unit-hint">${t.hingeHint} ${ltr(missingDividers(u))}</div>` : ""}
@@ -3687,7 +4152,7 @@
 				const countPieces = (pieces, name, u, i, label) =>
 					pieces.forEach((p) => {
 						rows.push(
-							`<tr class="${i % 2 ? "alt" : ""}"><th scope="row">${name}</th><td>${partName(p.part, u)}${p.part === "door" ? `<br><small>${openingName(u.opening, u.doors)}</small>` : ""}${p.cut ? `<br><small>${isSquare(u) ? t.cutNotch : t.cutCorner} ${ltr(`${p.cut} × ${p.cut}`)}</small>` : ""}</td><td>${ltr(`${p.a} × ${p.b}`)}</td><td>${p.qty}</td></tr>`,
+							`<tr class="${i % 2 ? "alt" : ""}"><th scope="row">${name}</th><td>${partName(p.part, u)}${p.part === "holderLeg" ? `<br><small>${t.gluedLegs}</small>` : ""}${p.part === "door" ? `<br><small>${openingName(u.opening, u.doors)}</small>` : ""}${p.cut ? `<br><small>${isSquare(u) ? t.cutNotch : t.cutCorner} ${ltr(`${p.cut} × ${p.cut}`)}</small>` : ""}</td><td>${ltr(`${p.a} × ${p.b}`)}</td><td>${p.qty}</td></tr>`,
 						);
 						areaM2 += (p.a * p.b * p.qty) / 10000;
 						edgeCm += p.edge * p.qty;
@@ -3713,7 +4178,6 @@
 					legs += legsOf(u);
 					handles += u.doors + u.drawers;
 				});
-				legs += CORNER_LEGS * getCorners(placed).filter((c) => c.model.y0).length;
 				countPieces(
 					getFillers(placed, s.thick / 10),
 					`${t.cornerName} ${ltr("(#C)")}`,
@@ -3867,11 +4331,25 @@
 			const DRAWER_PULL = 0.6; // share of the depth of an open drawer
 			const CORNER_GAP = 5; // cm between a corner and the first fronts
 			const UPPER_Y = 140; // cm from floor to the bottom of upper units
+			// Wall cabinets go up to the ceiling when its height is given, but stay
+			// clear of the worktop
+			function hungY(u) {
+				if (u.type !== "upper" || !wallSize("ceil")) return UPPER_Y;
+				const { material, thick } = getWorktop();
+				const lowest = counterLevel() + (material === "none" ? 0 : thick) + 30;
+				return Math.max(round1(wallSize("ceil") - u.h), Math.min(UPPER_Y, Math.max(110, lowest)));
+			}
+			// Bottom of the lowest unit that hangs
+			const hungFrom = () => Math.min(UPPER_Y, ...units.filter((u) => u.type === "upper").map(hungY));
+			// The units of a measured side wall start from its far end, unless a
+			// corner cabinet holds them
+			const fromEnd = (wall) => wallSize(wall) > 0 && !cornerUnits()[wall];
 
 			// Base units and columns stand on the floor in order. Upper units hang
 			// above them, skipping columns and anything too tall to fit under.
 			// A hood goes above a cooker when there is one.
-			const isHung = (u) => u.type === "upper" || !!APPLIANCES[u.type]?.hangs;
+			// A microwave or a TV on a holder stands on the floor.
+			const isHung = (u) => u.type === "upper" || (!!APPLIANCES[u.type]?.hangs && !u.stand);
 			// How far the open doors and drawers of a unit come out of its front
 			function reachOf(u) {
 				const doors = getDoors(u).map((door) =>
@@ -3895,7 +4373,8 @@
 			// Doors and drawers that hit something on another wall when opened. Returns
 			// for each unit concerned the numbers of the others, and whether it stays
 			// closed in the 3D view.
-			function getClashes(boxes) {
+			function getClashes(all) {
+				const boxes = all.filter((b) => b.wall !== "room"); // these can be moved
 				const clashes = new Map();
 				if (!boxes.some((b) => b.corner) && new Set(boxes.map((b) => b.wall)).size < 2)
 					return clashes;
@@ -3937,15 +4416,120 @@
 				return clashes;
 			}
 
+			// Stoves and sinks, in the middle of the top of the unit that carries them
+			function placeOnTop(boxes) {
+				const slabs = worktopSlabs(boxes);
+				return units.filter(isOnTop).flatMap((u) => {
+					const box = boxes.find((b) => b.u === hostOf(u));
+					if (!box) return [];
+					const { wall, room } = box;
+					const slab = slabs.find(
+						(p) => p.wall === wall && p.x0 <= box.s0 + 0.01 && p.x1 >= box.s1 - 0.01,
+					);
+					const y0 = slab ? slab.y1 : box.y1;
+					const s0 = box.s0 + (box.u.w - u.w) / 2;
+					const s1 = s0 + u.w;
+					const out = Math.max(0, ((slab ? slab.depth : box.u.d) - u.d) / 2);
+					const [x0, x1, z0, z1] = {
+						back: [s0, s1, out, out + u.d],
+						left: [out, out + u.d, s0, s1],
+						right: [room - out - u.d, room - out, s0, s1],
+					}[wall];
+					return [{ u, wall, room, s0, s1, x0, x1, y0, y1: y0 + u.h, z0, z1, out }];
+				});
+			}
+
+			// Tables with the chairs around them, in the middle of the room
+			const PASSAGE = 90; // cm kept free in front of the units
+			function placeFree(boxes, room) {
+				const chairs = units
+					.filter((u) => u.type === "chair")
+					.flatMap((u) => Array.from({ length: u.qty || 1 }, () => u));
+				const places = []; // x and z from the start of the group
+				let start = 0;
+				const put = (u, x, z, facing = "front") => {
+					const turned = facing === "left" || facing === "right";
+					const [w, d] = turned ? [u.d, u.w] : [u.w, u.d];
+					places.push({ u, facing, x0: x, x1: x + w, z0: z, z1: z + d });
+				};
+				units
+					.filter((u) => u.type === "table")
+					.forEach((table) => {
+						const first = places.length;
+						put(table, 0, 0);
+						const { w, d } = table;
+						const EDGE = 7.5; // legs of the table
+						if (chairs.length) {
+							// chairs go a little under the table when they fit
+							const { w: cw } = chairs[0];
+							const under = (c) => (c.h / 2 + 2 < table.h - 3 ? 10 : 0);
+							const n = Math.floor((w - 2 * EDGE) / cw);
+							const seats = [];
+							for (let i = 0; i < n; i++) {
+								const x = EDGE + ((w - 2 * EDGE) * (i + 0.5)) / n;
+								seats.push((c) => put(c, x - c.w / 2, under(c) - c.d, "back"));
+								seats.push((c) => put(c, x - c.w / 2, d - under(c), "front"));
+							}
+							if (d - 20 >= cw) {
+								seats.push((c) => put(c, under(c) - c.d, (d - c.w) / 2, "left"));
+								seats.push((c) => put(c, w - under(c), (d - c.w) / 2, "right"));
+							}
+							seats.forEach((seat) => chairs[0]?.w === cw && seat(chairs.shift()));
+						}
+						const group = places.slice(first);
+						const shift = start - Math.min(...group.map((p) => p.x0));
+						group.forEach((p) => ((p.x0 += shift), (p.x1 += shift)));
+						start = Math.max(...group.map((p) => p.x1)) + 60;
+					});
+				chairs.forEach((c) => {
+					put(c, start, 0);
+					start += c.w + 15;
+				});
+				if (!places.length) return [];
+
+				const width = Math.max(...places.map((p) => p.x1));
+				const wide = width + 2 * PASSAGE;
+				const side = (wall) => boxes.filter((b) => b.wall === wall && !isHung(b.u));
+				let left = Math.max(0, ...side("left").map((b) => b.x1));
+				let right = Math.min(room, ...side("right").map((b) => b.x0));
+				// a side without units leaves room beyond the back wall
+				if (!side("right").length) right = Math.max(right, left + wide);
+				else if (!side("left").length) left = Math.min(left, right - wide);
+				const inside = right - left >= wide - 0.01;
+				const front = boxes.filter((b) => !inside || b.wall === "back").map((b) => b.z1);
+				const z = front.length ? Math.max(...front) + PASSAGE : 0;
+				const dx = (left + right - width) / 2;
+				const dz = z - Math.min(...places.map((p) => p.z0));
+				return places
+					.map((p) => ({
+						u: p.u,
+						facing: p.facing,
+						wall: "room",
+						room,
+						s0: p.x0 + dx,
+						s1: p.x1 + dx,
+						x0: p.x0 + dx,
+						x1: p.x1 + dx,
+						y0: 0,
+						y1: p.u.h,
+						z0: p.z0 + dz,
+						z1: p.z1 + dz,
+					}))
+					.sort((a, b) => a.z0 - b.z0);
+			}
+
 			function layoutUnits() {
 				const rows = { back: [], left: [], right: [] };
-				units.forEach((u) => u.type !== "corner" && rows[wallOf(u)].push(u));
+				units.forEach(
+					(u) => u.type === "corner" || isFree(u) || isOnTop(u) || rows[wallOf(u)].push(u),
+				);
 				const inCorner = cornerUnits();
 				rows.left.reverse(); // from the corner outwards
 
 				// Corners stay free: units start far enough for their doors to open
 				// without hitting the units of the other wall
 				const gap = Math.max(CORNER_GAP, getWorktop().over + 1);
+				const low = hungFrom();
 				const deepest = (list) => Math.max(0, ...list.map((u) => u.d));
 				// Units of a row that begin less than "limit" from the corner
 				const near = (list, limit) => {
@@ -3963,7 +4547,7 @@
 					const inTheWay = [
 						...hung(other),
 						...near(floor(other), reach(hung(mine))).filter(
-							(u) => feetOf(u) + u.h > UPPER_Y,
+							(u) => feetOf(u) + u.h > low,
 						),
 					];
 					return inTheWay.length ? deepest(inTheWay) + gap : 0;
@@ -3985,7 +4569,7 @@
 						return cabinet.w + Math.max(0, ...deeper);
 					}
 					const row = floor(other);
-					const tall = floor(mine).some((u) => feetOf(u) + u.h > UPPER_Y);
+					const tall = floor(mine).some((u) => feetOf(u) + u.h > low);
 					const inTheWay = [
 						...(tall ? hung(other) : []),
 						...near(row, Math.max(50, reach(floor(mine)) + 20)),
@@ -3996,20 +4580,52 @@
 
 				// The back wall meets the right one at its end
 				const fromRight = [...rows.back].reverse();
-				const back = layoutWall(
-					rows.back,
-					floorCorner(rows.back, rows.left, "left"),
-					hungCorner(rows.back, rows.left),
-				);
+				const layoutBack = (shift, hungShift = shift) =>
+					layoutWall(
+						rows.back,
+						floorCorner(rows.back, rows.left, "left") + shift,
+						hungCorner(rows.back, rows.left) + hungShift,
+					);
+				let back = layoutBack(0);
 				// Width of the room, between the left and right walls
-				const room = Math.max(
+				const need = Math.max(
 					back.floorEnd + floorCorner(fromRight, rows.right, "right"),
 					back.hungEnd + hungCorner(fromRight, rows.right),
+					// a deep unit alone on a side wall
+					deepest(rows.left),
+					deepest(rows.right),
 					// left and right walls face each other
 					rows.left.length && rows.right.length
 						? deepest(rows.left) + deepest(rows.right) + 2 * gap
 						: 0,
 				);
+				const room = Math.max(need, wallSize("back"));
+				// The units are in the middle of the wall, or against the corner cabinet
+				const left = room - need;
+				const shift = !rows.back.length || inCorner.left ? 0 : inCorner.right ? left : round1(left / 2);
+				if (shift) back = layoutBack(shift);
+				const tallBack = floor(rows.back).some((u) => u.type === "column" || feetOf(u) + u.h > low);
+				const above = hung(rows.back);
+				if (shift && !inCorner.right && above.length && floor(rows.back).length && !tallBack && above.every((u) => u.type !== "hood")) {
+					// wall units in the middle of those below, if both corners allow it
+					const middle = (list) => {
+						const own = back.places.filter((p) => list.includes(p.u));
+						return (Math.min(...own.map((p) => p.s0)) + Math.max(...own.map((p) => p.s0 + p.u.w))) / 2;
+					};
+					const move = round1(shift + middle(floor(rows.back)) - middle(above));
+					const last = room - hungCorner(fromRight, rows.right);
+					if (move >= 0 && back.hungEnd + move - shift <= last) back = layoutBack(shift, move);
+				}
+				// Free places [start, length] along each wall
+				const standing = back.places.filter((p) => !isHung(p.u));
+				const backRow = standing.length ? standing : back.places;
+				const backStart = Math.min(...backRow.map((p) => p.s0));
+				const backEnd = Math.max(...backRow.map((p) => p.s0 + p.u.w));
+				const spare = {
+					back: rows.back.length
+						? [[backStart - shift, shift], [backEnd, left - shift]]
+						: [[inCorner.left ? inCorner.left.w : 0, left]],
+				};
 				const all = [];
 				const collect = (wall, { places }) =>
 					places.forEach(({ u, s0, y0 }) => {
@@ -4033,25 +4649,47 @@
 					all.push({ u, wall: "back", corner, gapBack, gapSide, room, s0, s1, x0: s0, x1: s1, y0, y1: y0 + u.h, z0: 0, z1: u.w + gapSide });
 				});
 				const openRight = deepest(floor(rows.right)) + reach(floor(rows.right));
+				const openLeft = deepest(floor(rows.left)) + reach(floor(rows.left));
+				const farLeft = shift > 0 && backStart > Math.max(MAX_CORNER, openLeft);
 				const farRight = room - back.floorEnd > Math.max(MAX_CORNER, openRight);
 				// what each side wall meets, up to a cabinet in the opposite corner
 				const others = [
 					["left", [...rows.back, inCorner.right]],
 					["right", [...fromRight, inCorner.left]],
 				].map(([wall, row]) => [wall, row.filter(Boolean)]);
-				for (const [wall, other] of others)
-					collect(
-						wall,
-						layoutWall(
-							rows[wall],
-							floorCorner(
-								rows[wall],
-								wall === "right" && farRight ? hung(other) : other,
-								wall,
-							),
-							hungCorner(rows[wall], other),
-						),
+				// length taken on each wall
+				const needs = { back: need, left: 0, right: 0 };
+				for (const [wall, other] of others) {
+					const list = rows[wall];
+					const far = wall === "right" ? farRight : farLeft;
+					const start = floorCorner(list, far ? hung(other) : other, wall);
+					const hungStart = hungCorner(list, other);
+					const endOf = ({ places }) => Math.max(0, ...places.map((p) => p.s0 + p.u.w));
+					let row = layoutWall(list, start, hungStart);
+					needs[wall] = Math.max(
+						endOf(row),
+						...all.filter((b) => b.corner === wall).map((b) => b.z1),
 					);
+					const size = wallSize(wall);
+					const free = Math.max(0, size - needs[wall]);
+					spare[wall] = [[needs[wall], free]];
+					if (list.length && free && fromEnd(wall)) {
+						// the same units, placed from the far end of the wall
+						const turned = layoutWall([...list].reverse(), 0, 0).places.map((p) => ({
+							...p,
+							s0: round1(size - p.s0 - p.u.w),
+						}));
+						const fits = turned.every((p) => p.s0 >= (isHung(p.u) ? hungStart : start) - 0.05);
+						row = { places: fits ? turned : row.places.map((p) => ({ ...p, s0: p.s0 + free })) };
+						const onFloor = row.places.filter((p) => !isHung(p.u));
+						const first = Math.min(...(onFloor.length ? onFloor : row.places).map((p) => p.s0));
+						spare[wall] = [[first - free, free]];
+					}
+					collect(wall, row);
+				}
+				all.push(...placeOnTop(all), ...placeFree(all, room));
+				all.needs = needs;
+				all.spare = spare;
 				return all;
 			}
 
@@ -4075,9 +4713,9 @@
 					.forEach((u) => {
 						const feet = feetOf(u);
 						place(u, s, feet);
-						if (u.type === "cooker") cookers.push([s, u.w]);
-						if (u.type === "column" || feet + u.h + (isCounter(u) ? slab : 0) > UPPER_Y)
-							blocked.push([s, s + u.w]);
+						if (u.type === "cooker" || carriedBy(u)?.type === "stove") cookers.push([s, u.w]);
+						const top = u.type === "column" ? Infinity : feet + u.h + (isCounter(u) ? slab : 0);
+						blocked.push([s, s + u.w, top]);
 						s += u.w;
 					});
 				const floorEnd = s;
@@ -4088,9 +4726,9 @@
 						const cooker = cookers.shift();
 						if (!cooker) return;
 						const at = Math.max(hungStart, cooker[0] + (cooker[1] - u.w) / 2);
-						if (blocked.some(([a, b]) => at < b && at + u.w > a)) return;
+						if (blocked.some(([a, b, top]) => top > UPPER_Y && at < b && at + u.w > a)) return;
 						place(u, at, UPPER_Y);
-						blocked.push([at, at + u.w]);
+						blocked.push([at, at + u.w, Infinity]);
 					});
 				blocked.sort((a, b) => a[0] - b[0]);
 
@@ -4099,10 +4737,11 @@
 				list
 					.filter((u) => isHung(u) && !placed.has(u))
 					.forEach((u) => {
-						blocked.forEach(([a, b]) => {
-							if (s < b && s + u.w > a) s = b;
+						const y = hungY(u);
+						blocked.forEach(([a, b, top]) => {
+							if (top > y && s < b && s + u.w > a) s = b;
 						});
-						place(u, s, UPPER_Y);
+						place(u, s, y);
 						s += u.w;
 						hungEnd = Math.max(hungEnd, s);
 					});
@@ -4128,7 +4767,7 @@
 				const empty = getEmptyWalls(boxes);
 				let spots = [];
 				drawnFaces = [];
-				if (boxes.length || empty.length)
+				if (boxes.length || empty.length || hasRoom())
 					spots = (kitchenMode === "3d" ? draw3D : draw2D)(ctx, c.width, c.height, boxes, empty);
 				showEmptyWalls(spots);
 				showViewNote();
@@ -4188,28 +4827,6 @@
 
 			// Fills a flat face with a worktop material. "o" is a corner of the face,
 			// "u" and "v" the next corners along its sides of cmU and cmV.
-			// Lines //// over a face, for the part of an empty corner that is not cut.
-			// "o" is a corner of the face, "u" and "v" the ones next to it.
-			const HATCH_STEP = 8; // cm between two lines
-			function drawHatch(ctx, o, u, v, cmU, cmV, color) {
-				const slope = [0, 1].map((i) => (u[i] - o[i]) / cmU - (v[i] - o[i]) / cmV);
-				// start from the next corner if the lines would lean the other way
-				const [from, end, side] =
-					slope[0] * slope[1] > 0 ? [u, o, [0, 1].map((i) => u[i] + v[i] - o[i])] : [o, u, v];
-				const at = (a, b) =>
-					[0, 1].map(
-						(i) =>
-							from[i] + ((end[i] - from[i]) * a) / cmU + ((side[i] - from[i]) * b) / cmV,
-					);
-				ctx.save();
-				ctx.globalAlpha = 0.5;
-				for (let n = HATCH_STEP / 2; n < cmU + cmV; n += HATCH_STEP) {
-					const [a, b] = [Math.min(n, cmU), Math.min(n, cmV)];
-					strokeLine(ctx, [at(a, n - a), at(n - b, b)], color, 1);
-				}
-				ctx.restore();
-			}
-
 			function fillTexture(ctx, texture, o, u, v, cmU, cmV) {
 				const k = TEXTURE_SCALE;
 				ctx.save();
@@ -4319,24 +4936,36 @@
 			// Returns the middle of each empty wall
 			function draw2D(ctx, W, H, boxes, empty) {
 				const margin = 30;
-				const room = boxes[0]?.room;
+				const room = boxes[0]?.room ?? (wallSize("back") || EMPTY.length);
 				const isEmpty = (w) => empty.some((e) => e.wall === w);
 				const walls = wallsOf().filter(
-					(w) => isEmpty(w) || boxes.some((b) => b.wall === w || b.corner === w),
+					(w) =>
+						isEmpty(w) ||
+						boxes.some((b) => b.wall === w || b.corner === w) ||
+						(wallsOf().length > 1 ? wallSize(w) : hasRoom()),
 				);
-				const several = wallsOf().length > 1;
+				const inRoom = boxes.filter((b) => b.wall === "room");
+				if (inRoom.length) walls.push("room");
+				const several = wallsOf().length > 1 || inRoom.length > 0;
 				const titleH = several ? 24 : 0;
 				const views = {};
 				let right = 0;
 				walls.forEach((wall) => {
+					if (wall === "room") {
+						const first = Math.min(...inRoom.map((b) => b.x0));
+						const len = Math.max(...inRoom.map((b) => b.x1)) - first;
+						views.room = { from: right - first, len, middle: right + len / 2, start: right };
+						right += len + 25;
+						return;
+					}
 					const cabinet = boxes.find((b) => b.corner && (wall === "back" || b.corner === wall));
 					if (isEmpty(wall)) {
 						// the free place comes after the corner cabinet, if any
 						const start = !cabinet ? 0 : wall === "back" ? cabinet.s1 - cabinet.s0 : cabinet.z1;
-						const len = start + EMPTY.length;
+						const len = Math.max(start + EMPTY.length, wallSize(wall));
 						const first = wall === "left" || (wall === "back" && cabinet?.corner === "right");
 						const free = right + (first ? 0 : start);
-						const from = wall === "back" && first ? right + EMPTY.length : right;
+						const from = wall === "back" && first ? right + len - room : right;
 						views[wall] = { from, len, free, middle: right + len / 2, start: right };
 						right += len + 25;
 						return;
@@ -4347,6 +4976,7 @@
 							: Math.max(
 									...boxes.filter((b) => b.wall === wall).map((b) => b.s1),
 									...boxes.filter((b) => b.corner === wall).map((b) => b.z1),
+									wallSize(wall),
 								);
 					views[wall] = { from: right, len, middle: right + len / 2, start: right };
 					right += len + 25;
@@ -4357,7 +4987,7 @@
 				const xOf = (wall, s0, s1) =>
 					views[wall].from + (wall === "left" ? views[wall].len - s1 : s0);
 
-				const top = Math.max(empty.length && EMPTY.height, ...boxes.map((b) => b.y1));
+				const top = Math.max(empty.length && EMPTY.height, wallSize("ceil"), hasRoom() ? 120 : 0, ...boxes.map((b) => b.y1));
 				// Fill the view; very wide kitchens stay readable and can be dragged
 				const scale = Math.min(
 					3,
@@ -4371,8 +5001,42 @@
 				const at = (x, y) => [left + x * scale, baseY - y * scale];
 				const outline = (x0, x1, y0, y1) => [at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)];
 
+				// Walls, up to the ceiling
+				if (hasRoom())
+					walls
+						.filter((w) => w !== "room")
+						.forEach((wall) => {
+							const { start, len } = views[wall];
+							ctx.lineWidth = 1;
+							polygon(ctx, outline(start, start + len, 0, top), "#eef2f7", "#94a3b8");
+						});
+				if (wallSize("ceil")) {
+					const [x, y0] = at(0, 0);
+					const y1 = at(0, wallSize("ceil"))[1];
+					for (const line of [[[x - 8, y0], [x - 8, y1]], [[x - 12, y0], [x - 4, y0]], [[x - 12, y1], [x - 4, y1]]])
+						strokeLine(ctx, line, "#0f172a", 1.2);
+					ctx.save();
+					ctx.fillStyle = "#0f172a";
+					ctx.font = "13px system-ui, sans-serif";
+					ctx.textAlign = "center";
+					ctx.textBaseline = "middle";
+					ctx.translate(x - 20, (y0 + y1) / 2);
+					ctx.rotate(-Math.PI / 2);
+					ctx.fillText(`${wallSize("ceil")} ${i18n[lang].cm}`, 0, 0);
+					ctx.restore();
+				}
+
 				const drawBase = (u, x0, x1, y0) => {
 					ctx.lineWidth = 1;
+					if (isAppliance(u)) {
+						const T = getSettings().thick / 10;
+						const board = (a, b, low, high) =>
+							polygon(ctx, outline(a, b, low, high), u.standColor, lineColor(u.standColor));
+						const { size, inset } = HOLDER_LEG;
+						for (const x of [x0 + inset, x1 - inset - size]) board(x, x + size, 0, y0 - T);
+						board(x0, x1, y0 - T, y0);
+						return;
+					}
 					if (u.legStyle !== "legs") {
 						polygon(ctx, outline(x0, x1, 0, y0), u.color, lineColor(u.color));
 						return;
@@ -4383,35 +5047,6 @@
 						polygon(ctx, outline(x, x + LEG_SIZE, 0, y0), LEG_COLOR);
 					}
 				};
-				// Closed corners, seen from both walls
-				getCorners(boxes).forEach(({ wall, side, next, model }) => {
-					const ends = wall === "left" ? [0, next.s0] : [next.s1, room];
-					for (const [w, s0, s1] of [["back", ...ends], [wall, 0, side.s0]]) {
-						const x0 = xOf(w, s0, s1);
-						const x1 = x0 + s1 - s0;
-						if (model.y0) drawBase({ ...model.u, type: "corner" }, x0, x1, model.y0);
-						// the strip to cut is next to the first unit, the rest is not counted
-						const low = isLow(model.u) ? model.u : units.find(isLow);
-						const strip = low ? s1 - s0 - (w === "back" ? side.u.d : next.u.d) : 0;
-						// where the corner of the room is on the right of the drawing
-						const stripAtLeft = w === "left" || (w === "back" && wall === "right");
-						const a = stripAtLeft ? x0 + strip : x0;
-						const b = stripAtLeft ? x1 : x1 - strip;
-						const shape = outline(a, b, model.y0, model.y1);
-						ctx.lineWidth = 1;
-						polygon(ctx, shape, "#e2e8f0", "#94a3b8");
-						drawHatch(ctx, shape[0], shape[1], shape[3], b - a, model.y1 - model.y0, "#475569");
-						if (strip > 0)
-							polygon(
-								ctx,
-								stripAtLeft
-									? outline(x0, a, model.y0, model.y1)
-									: outline(b, x1, model.y0, model.y1),
-								low.doorColor,
-								lineColor(low.doorColor),
-							);
-					}
-				});
 				// A diagonal cabinet shows on both of its walls: its end, hidden by
 				// the other wall, and its door seen at an angle
 				const drawCorner = ({ u, corner, gapBack, gapSide, y0, y1 }) => {
@@ -4451,10 +5086,13 @@
 					}
 					const { u, wall, s0, s1, y0, y1 } = b;
 					const x0 = xOf(wall, s0, s1);
-					const x1 = x0 + u.w;
-					if (y0 && !isHung(u)) drawBase(u, x0, x1, y0);
+					const x1 = x0 + s1 - s0;
+					if (feetOf(u)) drawBase(u, x0, x1, y0);
 					if (isAppliance(u)) {
-						drawPicture(ctx, u.type, at(x0, y1), at(x1, y1), at(x0, y0));
+						// a TV on the wall is drawn without its foot
+						const h = u.type === "tv" && !u.stand ? 0.93 : 1;
+						const low = y1 - h * u.h;
+						drawPicture(ctx, u.type, at(x0, y1), at(x1, y1), at(x0, low), [0, 0, 1, h]);
 						return;
 					}
 					ctx.lineWidth = 1.5;
@@ -4473,6 +5111,32 @@
 					ctx.lineWidth = 1;
 					polygon(ctx, corners, null, lineColor(color));
 				});
+
+				// Length of the measured walls, and what is left on them
+				walls
+					.filter((w) => w !== "room" && wallSize(w))
+					.forEach((wall) => {
+						const size = wallSize(wall);
+						ctx.save();
+						ctx.fillStyle = "#0f172a";
+						ctx.font = "13px system-ui, sans-serif";
+						ctx.textAlign = "center";
+						ctx.textBaseline = "middle";
+						for (const [start, free] of isEmpty(wall) ? [] : boxes.spare[wall]) {
+							if (free < 5) continue;
+							const x = xOf(wall, start, start + free);
+							drawEmptyWall(ctx, outline(x, x + free, 0, EMPTY.height));
+							ctx.fillStyle = "#0f172a";
+							ctx.fillText(round1(free), ...at(x + free / 2, EMPTY.height / 2));
+						}
+						const x = views[wall].start + (wall === "left" ? views[wall].len - size : 0);
+						const [a, b] = [at(x, 0)[0], at(x + size, 0)[0]];
+						const y = baseY + 9;
+						for (const line of [[[a, y], [b, y]], [[a, y - 4], [a, y + 4]], [[b, y - 4], [b, y + 4]]])
+							strokeLine(ctx, line, "#0f172a", 1.2);
+						ctx.fillText(`${size} ${i18n[lang].cm}`, (a + b) / 2, y + 11);
+						ctx.restore();
+					});
 
 				if (!several) return [];
 				const spots = empty.map(({ wall }) => {
@@ -4649,6 +5313,37 @@
 				return panels;
 			}
 
+			// Tables and chairs. "a" goes along the width and "c" from the side of the
+			// table to the back of the chair.
+			function furniturePanels({ u, facing, x0, x1, z0, z1 }) {
+				const { w, h, d, color } = u;
+				const panels = [];
+				const add = (a0, a1, y0, y1, c0, c1) => {
+					const [x, z] = {
+						front: [[x0 + a0, x0 + a1], [z0 + c0, z0 + c1]],
+						back: [[x0 + a0, x0 + a1], [z1 - c1, z1 - c0]],
+						right: [[x0 + c0, x0 + c1], [z0 + a0, z0 + a1]],
+						left: [[x1 - c1, x1 - c0], [z0 + a0, z0 + a1]],
+					}[facing];
+					panels.push({ lo: [x[0], y0, z[0]], hi: [x[1], y1, z[1]], color });
+				};
+				const legs = (size, inset, top) => {
+					for (const a of [inset, w - inset - size])
+						for (const c of [inset, d - inset - size]) add(a, a + size, 0, top, c, c + size);
+				};
+				if (u.type === "table") {
+					legs(5, 2, h - 3);
+					add(0, w, h - 3, h, 0, d);
+					return panels;
+				}
+				const seat = h / 2;
+				legs(4, 0, seat - 4);
+				add(0, w, seat - 4, seat, 0, d);
+				for (const a of [0, w - 4]) add(a, a + 4, seat, h, d - 4, d);
+				add(4, w - 4, h - h / 4, h, d - 3, d);
+				return panels;
+			}
+
 			// Every panel of a unit as a 3D box: lo and hi are opposite corners.
 			// Open doors are turned by exactly 90°, so all boxes stay axis-aligned.
 			// "open" is true, false, or a function of the unit and "door0", "drawer1"...
@@ -4656,8 +5351,9 @@
 				const isOpen = typeof open === "function" ? open : () => open;
 				const { u, x0, y0, wall = "back" } = box;
 				if (box.corner) return cornerPanels(box, s, isOpen);
+				if (isFree(u)) return furniturePanels(box);
 				if (wall !== "back")
-					return unitPanels({ u, x0: 0, y0 }, s, open).map((p) => turnPanel(p, box));
+					return unitPanels({ u, x0: 0, y0, out: box.out }, s, open).map((p) => turnPanel(p, box));
 				const T = s.thick / 10;
 				const g = FRONT_GAP / 2;
 				const panels = [];
@@ -4674,13 +5370,22 @@
 					});
 
 				if (isAppliance(u)) {
-					const { parts = [[0, 0, 1, 1, 1]] } = APPLIANCES[u.type];
-					parts.forEach(([x, y, w, h, d]) => {
-						add(x * u.w, (1 - y - h) * u.h, 0, w * u.w, h * u.h, d * u.d, u.color);
+					const out = box.out || 0;
+					if (u.stand) {
+						const under = u.stand - T;
+						const { size, inset, strips } = HOLDER_LEG;
+						const deep = strips * T;
+						add(0, -T, 0, u.w, T, u.d, u.standColor);
+						for (const x of [inset, u.w - inset - size])
+							for (const z of [inset, u.d - inset - deep])
+								add(x, -u.stand, z, size, under, deep, u.standColor);
+					}
+					partsOf(u).forEach(([x, y, w, h, d, z = 0]) => {
+						add(x * u.w, (1 - y - h) * u.h, out + z * u.d, w * u.w, h * u.h, d * u.d, u.color);
 						const panel = panels[panels.length - 1];
 						const { lo, hi } = panel;
 						const { topImage } = APPLIANCES[u.type];
-						if (topImage)
+						if (topImage && w === 1)
 							panel.top = {
 								type: u.type,
 								part: [0, 0, 1, 1],
@@ -4915,7 +5620,8 @@
 
 			// Returns the middle of each empty wall
 			function draw3D(ctx, W, H, boxes, empty) {
-				const all = [...boxes, ...empty];
+				const measured = wallAreas(boxes);
+				const all = [...boxes, ...empty, ...measured];
 				const center = ["x", "y", "z"].map(
 					(k) =>
 						(Math.min(0, ...all.map((b) => b[`${k}0`])) +
@@ -4960,6 +5666,36 @@
 				};
 				const toward = [turn(1, 0, 0)[2], turn(0, 1, 0)[2], turn(0, 0, 1)[2]];
 
+				// Walls seen from inside are drawn behind the units, and the others
+				// over them, see-through
+				const drawWalls = (inside) =>
+					measured.forEach(({ wall, size, x0, x1, y1, z0, z1 }) => {
+						const facing = { back: toward[2], left: toward[0], right: -toward[0] }[wall];
+						if (facing >= 0.02 !== inside) return;
+						const points = [[x0, 0, z0], [x1, 0, z1], [x1, y1, z1], [x0, y1, z0]].map((p) => project(...p));
+						ctx.lineWidth = 1;
+						polygon(ctx, points, inside ? "#eef2f7" : "rgba(148,163,184,0.12)", "#94a3b8");
+						ctx.save();
+						ctx.fillStyle = "#0f172a";
+						ctx.font = "bold 13px system-ui, sans-serif";
+						ctx.textAlign = "center";
+						ctx.textBaseline = "middle";
+						const { cm } = i18n[lang];
+						if (size) {
+							const [x, y] = project((x0 + x1) / 2, y1, (z0 + z1) / 2);
+							ctx.fillText(`${size} ${cm}`, x, y - 12);
+						}
+						// height of the ceiling, along the free end of a wall
+						if (wallSize("ceil") && wall === measured.at(-1).wall) {
+							const [x, y] = project(x1, y1 / 2, z1);
+							ctx.translate(x + 12, y);
+							ctx.rotate(-Math.PI / 2);
+							ctx.fillText(`${wallSize("ceil")} ${cm}`, 0, 0);
+						}
+						ctx.restore();
+					});
+				drawWalls(true);
+
 				const spots = empty.map(({ wall, x0, x1, z0, z1 }) => {
 					drawEmptyWall(ctx, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => project(x, 0, z)));
 					return { wall, at: project((x0 + x1) / 2, 0, (z0 + z1) / 2) };
@@ -4967,45 +5703,6 @@
 
 				const settings = getSettings();
 				const panels = boxes.flatMap((b) => unitPanels(b, settings, isPartOpen));
-				getCorners(boxes).forEach(({ wall, side, next, model }) => {
-					// closed up to the fronts of both walls
-					const T = settings.thick / 10;
-					const { room } = side;
-					const wide = wall === "left" ? next.s0 : room - next.s1;
-					const low = isLow(model.u) ? model.u : units.find(isLow);
-					const color = low ? low.doorColor : "#cbd5e1";
-					const feet = model.y0;
-					// x is measured from the side wall and z from the back wall
-					const put = (xa, xb, za, zb, y0, y1, color, uncounted = false) =>
-						panels.push({
-							uncounted,
-							lo: [wall === "left" ? xa : room - xb, y0, za],
-							hi: [wall === "left" ? xb : room - xa, y1, zb],
-							color,
-						});
-					const [x, z] = [side.u.d, next.u.d];
-					put(0, wide, 0, z, feet, model.y1, color, true);
-					put(0, x, z, side.s0, feet, model.y1, color, true);
-					// without MDF units there are no strips to cut
-					put(x, wide, z, z + T, feet, model.y1, color, !low);
-					put(x, x + T, z + T, side.s0, feet, model.y1, color, !low);
-					if (!feet) return;
-					// in line with the legs and the plinths of both walls
-					const px = side.u.d - PLINTH_SETBACK;
-					const pz = next.u.d - PLINTH_SETBACK;
-					if (model.u.legStyle !== "legs") {
-						put(px - T, wide, pz - T, pz, 0, feet, model.u.color);
-						put(px - T, px, pz, side.s0, 0, feet, model.u.color);
-					}
-					const inner = T + LEG_SIZE + 1;
-					for (const [x, z] of [
-						[2, 2],
-						[px - inner, pz - inner],
-						[wide - 4 - LEG_SIZE, 2],
-						[2, side.s0 - 4 - LEG_SIZE],
-					])
-						put(x, x + LEG_SIZE, z, z + LEG_SIZE, 0, feet, LEG_COLOR);
-				});
 				worktopSlabs(boxes).forEach(({ wall, room, x0, x1, y0, y1, depth }) => {
 					const { texture, color } = WORKTOPS[getWorktop().material];
 					const [lo, hi] = {
@@ -5081,7 +5778,7 @@
 						);
 				};
 				sortByDepth(panels, toward).forEach((panel) => {
-					const { lo, hi, color, handle, picture, texture, along, part, uncounted } = panel;
+					const { lo, hi, color, handle, picture, texture, along, part } = panel;
 					if (panel.poly) {
 						drawPrism(panel);
 						drawHandle(handle);
@@ -5112,8 +5809,6 @@
 							fillTexture(ctx, texture, corner(o), corner(u), corner(v), side(o, u), side(o, v));
 						}
 						polygon(ctx, points, `rgba(0,0,0,${shade})`, lineColor(color));
-						if (uncounted)
-							drawHatch(ctx, corner(o), corner(a), corner(b), side(o, a), side(o, b), lineColor(color));
 					});
 					for (const image of [picture, panel.top])
 						if (image && turn(...image.normal)[2] > 0.001)
@@ -5126,6 +5821,7 @@
 							);
 					drawHandle(handle);
 				});
+				drawWalls(false);
 				return spots;
 			}
 
@@ -5257,6 +5953,7 @@
 			window.addEventListener("resize", drawCanvas);
 
 			loadSettings();
+			foldSections();
 			resetView();
 			el("doors").addEventListener("input", fillOpenings);
 			el("type").addEventListener("change", changeType);
