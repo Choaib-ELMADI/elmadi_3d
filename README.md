@@ -20,7 +20,7 @@ Pick a straight, L or U-shaped kitchen, then a worktop: wood, laminate, marble, 
 
 If you know the length of the walls, the height of the ceiling and the height of the worktop, type them in. The app then shows how much room is left on each wall, warns you when the units don't fit, and gives new base cabinets the right height. Wall cabinets go up to the ceiling. The worktop shows see-through where there are no units yet, and only counts once there are. Units start from the far end of the side walls and from the middle of the back wall, or from the corner cabinet if there is one.
 
-The kitchen section, the list of what you added and the prices section fold into one line each. Click the line to open them. Problems still show when they are closed.
+The client, the kitchen section, the list of what you added and the prices section fold into one line each. Click the line to open them. Problems still show when they are closed.
 
 Walls with nothing on them yet are outlined on the floor, so you can see what is left to fill and add a cabinet right there.
 
@@ -42,6 +42,8 @@ Fridges, cookers, ovens, stoves, sinks, dishwashers, washing machines, hoods, mi
 Some of them, such as a fridge, an oven or a TV, can stand on a small MDF holder. You choose its height and color, and it is counted like the cabinets.
 
 ### Look at it before you cut it
+
+Drag a unit along its wall, in 2D or 3D, to swap it with the ones next to it. It snaps into place when you let go, and corner cabinets stay put. Click a unit to see which one it is: its card in the list and its number light up for three seconds. To open or close a door or a drawer in 3D, click its handle.
 
 Turn the kitchen around in 3D, zoom in, and open the doors and drawers. If two of them would hit each other in a corner, the app tells you which ones.
 
