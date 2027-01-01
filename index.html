@@ -498,6 +498,7 @@
 			.fold[open] > summary div {
 				display: none; /* the fields say it */
 			}
+			#listBox,
 			#settingsBox {
 				margin-top: 16px;
 				padding-top: 2px;
@@ -881,8 +882,17 @@
 				<p id="formError" class="error" role="alert"></p>
 				</div>
 
-				<div id="unitsList" style="margin-top: 12px"></div>
+				<div id="listBox">
+				<details id="listFold" class="fold">
+				<summary>
+					<h3 id="listTitle"></h3>
+					<div id="listSum"></div>
+					<div id="listErrors" class="error"></div>
+				</summary>
+				<div id="unitsList"></div>
 				<div id="aluList"></div>
+				</details>
+				</div>
 
 				<div id="settingsBox">
 				<details id="priceFold" class="fold">
@@ -1408,6 +1418,11 @@
 					lblType: "النوع",
 					topTitle: "سطح العمل",
 					boardName: "لوح MDF",
+					listTitle: "العناصر المضافة",
+					listMdf: "وحدات MDF:",
+					listAppliances: "أجهزة:",
+					listAlu: "ألمنيوم:",
+					listCheck: "عناصر تحتاج إلى مراجعة:",
 					shapeTitle: "شكل المطبخ وسطح العمل",
 					foldWalls: "الحيطان",
 					foldCeil: "السقف",
@@ -1696,6 +1711,11 @@
 					lblType: "Type",
 					topTitle: "Plan de travail",
 					boardName: "Panneau MDF",
+					listTitle: "Éléments ajoutés",
+					listMdf: "Caissons MDF :",
+					listAppliances: "Appareils :",
+					listAlu: "Aluminium :",
+					listCheck: "Éléments à vérifier :",
 					shapeTitle: "Forme de la cuisine et plan de travail",
 					foldWalls: "murs",
 					foldCeil: "plafond",
@@ -2115,7 +2135,7 @@
 			// These are set once: they start open only for a kitchen that is still blank
 			function foldSections() {
 				el("shapeFold").open = !units.length && !Object.values(getWorktop().sizes ?? {}).some(Boolean);
-				el("priceFold").open = false;
+				el("priceFold").open = el("listFold").open = false;
 			}
 
 			// What is left on each wall, under the fields
@@ -2234,6 +2254,12 @@
 					el("formError").scrollIntoView({ behavior: "smooth", block: "center" });
 			}
 
+			// How much the units are longer than their wall, in cm
+			const overOf = (boxes, wall) =>
+				wallSize(wall) ? Math.max(0, round1((boxes.needs?.[wall] ?? 0) - wallSize(wall))) : 0;
+			const OVER_COLOR = "#dc2626";
+			const OVER_FILL = "rgba(220,38,38,0.2)";
+
 			// Walls as drawn in 3D, once some of their sizes are known: those without
 			// a length follow the units
 			function wallAreas(boxes) {
@@ -2256,7 +2282,7 @@
 						left: { x0, x1: x0, z0: 0, z1: long },
 						right: { x0: x1, x1, z0: 0, z1: long },
 					}[wall];
-					return { wall, size, y0: 0, y1, ...place };
+					return { wall, size, over: overOf(boxes, wall), y0: 0, y1, ...place };
 				});
 			}
 
@@ -4159,6 +4185,21 @@
 					.join("") || (aluItems().length ? "" : `<p class="placeholder">${t.noUnits}</p>`);
 				showAlu(locked);
 
+				// The list in one line, with the units that have a problem
+				const appliances = units.filter(isAppliance).length;
+				const counts = [
+					[t.listMdf, units.length - appliances],
+					[t.listAppliances, appliances],
+					[t.listAlu, aluItems().length],
+				].filter(([, n]) => n);
+				el("listSum").textContent = counts.length
+					? counts.map(([name, n]) => `${name} ${ltr(n)}`).join(t.comma)
+					: t.noUnits;
+				const wrong = units.flatMap((u, i) =>
+					!isPlaced(u) || currentClashes.has(u) || missingDividers(u) ? [ltr(`#${i + 1}`)] : [],
+				);
+				el("listErrors").textContent = wrong.length ? `${t.listCheck} ${wrong.join(t.comma)}` : "";
+
 				const rows = [];
 				// thickness -> number of sheets, and whether backs are cut from them
 				const boards = new Map();
@@ -4993,7 +5034,7 @@
 						const first = wall === "left" || (wall === "back" && cabinet?.corner === "right");
 						const free = right + (first ? 0 : start);
 						const from = wall === "back" && first ? right + len - room : right;
-						views[wall] = { from, len, free, middle: right + len / 2, start: right };
+						views[wall] = { from, len, free, cabinet: start, first, middle: right + len / 2, start: right };
 						right += len + 25;
 						return;
 					}
@@ -5028,14 +5069,21 @@
 				const at = (x, y) => [left + x * scale, baseY - y * scale];
 				const outline = (x0, x1, y0, y1) => [at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)];
 
+				// The units stick out at the end of the wall that is far from its corner
+				const overAtStart = (wall) =>
+					wall === "left" || (wall === "back" && getWorktop().shape === "J");
 				// Walls, up to the ceiling
 				if (hasRoom())
 					walls
 						.filter((w) => w !== "room")
 						.forEach((wall) => {
 							const { start, len } = views[wall];
+							const over = overOf(boxes, wall);
+							const [a, b] = overAtStart(wall) ? [start + over, start + len] : [start, start + len - over];
 							ctx.lineWidth = 1;
-							polygon(ctx, outline(start, start + len, 0, top), "#eef2f7", "#94a3b8");
+							polygon(ctx, outline(a, b, 0, top), "#eef2f7", "#94a3b8");
+							if (over)
+								polygon(ctx, a > start ? outline(start, a, 0, top) : outline(b, start + len, 0, top), OVER_FILL, OVER_COLOR);
 						});
 				if (wallSize("ceil")) {
 					const [x, y0] = at(0, 0);
@@ -5187,20 +5235,37 @@
 							ctx.fillStyle = "#0f172a";
 							ctx.fillText(round1(free), ...at(x + free / 2, EMPTY.height / 2));
 						}
-						const x = views[wall].start + (wall === "left" ? views[wall].len - size : 0);
+						const over = overOf(boxes, wall);
+						const x =
+							views[wall].start +
+							(wall === "left" || (over && overAtStart(wall)) ? views[wall].len - size : 0);
 						const [a, b] = [at(x, 0)[0], at(x + size, 0)[0]];
 						const y = baseY + 9;
 						for (const line of [[[a, y], [b, y]], [[a, y - 4], [a, y + 4]], [[b, y - 4], [b, y + 4]]])
 							strokeLine(ctx, line, "#0f172a", 1.2);
 						ctx.fillText(`${size} ${i18n[lang].cm}`, (a + b) / 2, y + 11);
+						if (over) {
+							const [c, d] = overAtStart(wall) ? [a - over * scale, a] : [b, b + over * scale];
+							for (const line of [[[c, y], [d, y]], [[c, y - 4], [c, y + 4]], [[d, y - 4], [d, y + 4]]])
+								strokeLine(ctx, line, OVER_COLOR, 1.6);
+							ctx.fillStyle = OVER_COLOR;
+							ctx.font = "bold 13px system-ui, sans-serif";
+							ctx.fillText(`${ltr(`+${over}`)} ${i18n[lang].cm}`, (c + d) / 2, y + 11);
+						}
 						ctx.restore();
 					});
 
 				if (!several) return [];
 				const spots = empty.map(({ wall }) => {
-					const { free } = views[wall];
-					drawEmptyWall(ctx, outline(free, free + EMPTY.length, 0, EMPTY.height));
-					return { wall, at: at(free + EMPTY.length / 2, EMPTY.height / 2) };
+					const { free, len, cabinet, first } = views[wall];
+					// just around its button, where the first unit will stand
+					const w = Math.min(EMPTY.length, 116 / scale);
+					const h = Math.min(EMPTY.height, 54 / scale);
+					const room = len - cabinet - w;
+					const place = cabinet ? +first : hasRoom() ? { left: 0, back: 0.5, right: 1 }[wall] : 0.5;
+					const x = free + room * place;
+					drawEmptyWall(ctx, outline(x, x + w, 0, h));
+					return { wall, at: at(x + w / 2, h / 2) };
 				});
 				ctx.save();
 				ctx.fillStyle = "#0f172a";
@@ -5727,12 +5792,22 @@
 				// Walls seen from inside are drawn behind the units, and the others
 				// over them, see-through
 				const drawWalls = (inside) =>
-					measured.forEach(({ wall, size, x0, x1, y1, z0, z1 }) => {
+					measured.forEach(({ wall, size, over, x0, x1, y1, z0, z1 }) => {
 						const facing = { back: toward[2], left: toward[0], right: -toward[0] }[wall];
 						if (facing >= 0.02 !== inside) return;
-						const points = [[x0, 0, z0], [x1, 0, z1], [x1, y1, z1], [x0, y1, z0]].map((p) => project(...p));
+						// real length of the wall, then what sticks out of it, in red
+						const atStart = wall === "back" && getWorktop().shape === "J";
+						const share = over / (x1 - x0 + z1 - z0);
+						const [a, b] = atStart ? [share, 1] : [0, 1 - share];
+						const along = (t) => [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t];
+						const stretch = (from, to) => {
+							const [[xa, za], [xb, zb]] = [along(from), along(to)];
+							return [[xa, 0, za], [xb, 0, zb], [xb, y1, zb], [xa, y1, za]].map((p) => project(...p));
+						};
 						ctx.lineWidth = 1;
-						polygon(ctx, points, inside ? "#eef2f7" : "rgba(148,163,184,0.12)", "#94a3b8");
+						polygon(ctx, stretch(a, b), inside ? "#eef2f7" : "rgba(148,163,184,0.12)", "#94a3b8");
+						const extra = atStart ? [0, share] : [1 - share, 1];
+						if (over) polygon(ctx, stretch(...extra), OVER_FILL, OVER_COLOR);
 						ctx.save();
 						ctx.fillStyle = "#0f172a";
 						ctx.font = "bold 13px system-ui, sans-serif";
@@ -5740,8 +5815,16 @@
 						ctx.textBaseline = "middle";
 						const { cm } = i18n[lang];
 						if (size) {
-							const [x, y] = project((x0 + x1) / 2, y1, (z0 + z1) / 2);
-							ctx.fillText(`${size} ${cm}`, x, y - 12);
+							const label = (text, [x, z]) => {
+								const [px, py] = project(x, y1, z);
+								ctx.fillText(text, px, py - 12);
+							};
+							label(`${size} ${cm}`, along((a + b) / 2));
+							if (over) {
+								ctx.fillStyle = OVER_COLOR;
+								label(`${ltr(`+${over}`)} ${cm}`, along((extra[0] + extra[1]) / 2));
+								ctx.fillStyle = "#0f172a";
+							}
 						}
 						// height of the ceiling, along the free end of a wall
 						if (wallSize("ceil") && wall === measured.at(-1).wall) {

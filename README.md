@@ -20,7 +20,7 @@ Pick a straight, L or U-shaped kitchen, then a worktop: wood, laminate, marble, 
 
 If you know the length of the walls, the height of the ceiling and the height of the worktop, type them in. The app then shows how much room is left on each wall, warns you when the units don't fit, and gives new base cabinets the right height. Wall cabinets go up to the ceiling. The worktop shows see-through where there are no units yet, and only counts once there are. Units start from the far end of the side walls and from the middle of the back wall, or from the corner cabinet if there is one.
 
-The kitchen section and the prices section fold into one line each, since you usually set them once. Click the line to open them.
+The kitchen section, the list of what you added and the prices section fold into one line each. Click the line to open them. Problems still show when they are closed.
 
 Walls with nothing on them yet are outlined on the floor, so you can see what is left to fill and add a cabinet right there.
 
