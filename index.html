@@ -289,7 +289,7 @@
 			.unit-item {
 				display: flex;
 				flex-wrap: wrap;
-				align-items: center;
+				align-items: flex-start;
 				gap: 10px 12px;
 				padding: 12px;
 				border: 1px solid var(--border);
@@ -305,7 +305,11 @@
 			.unit-actions {
 				flex-basis: 100%;
 				display: flex;
+				flex-wrap: wrap;
 				gap: 8px;
+			}
+			.unit-actions .strip {
+				flex-basis: 100%; /* above the others, as wide as both */
 			}
 			.unit-actions button {
 				flex: 1;
@@ -337,9 +341,12 @@
 				font-weight: 700;
 				color: var(--text);
 			}
-			.unit-hint {
+			.unit-hint,
+			.unit-note {
 				margin-top: 4px;
 				font-size: 13px;
+			}
+			.unit-hint {
 				color: #b45309;
 			}
 			.unit-side {
@@ -356,27 +363,6 @@
 				justify-self: center;
 				max-width: 34px;
 				height: 40px;
-			}
-			.unit-walls {
-				display: flex;
-				direction: ltr; /* the left wall stays on the left */
-				margin-top: 6px;
-				border: 1px solid var(--border);
-				border-radius: 8px;
-				overflow: hidden;
-			}
-			.unit-walls button {
-				flex: 1;
-				padding: 6px 4px;
-				border-radius: 0;
-				background: #fff;
-				color: var(--text);
-				font-size: 13px;
-			}
-			.unit-walls button.active {
-				background: var(--bg);
-				color: #fff;
-				opacity: 1;
 			}
 			#emptyWalls {
 				position: absolute;
@@ -464,14 +450,6 @@
 				display: block;
 				width: 100%;
 				min-width: 620px;
-			}
-			.unit-info .strip {
-				width: 100%;
-				margin-top: 6px;
-				padding: 6px;
-				background: #e2e8f0;
-				color: var(--text);
-				font-size: 13px;
 			}
 			#worktopBox {
 				margin-bottom: 16px;
@@ -1041,7 +1019,7 @@
 					<canvas id="view" width="900" height="360"></canvas>
 					<div id="emptyWalls" class="no-print"></div>
 					<button id="openBtn" class="secondary no-print" onclick="toggleDoors()" hidden></button>
-					<p id="viewNote" class="no-print" hidden></p>
+					<p id="viewNote" class="no-print unit-hint" hidden></p>
 				</div>
 
 				<div class="stats">
@@ -1471,7 +1449,6 @@
 					lblMaterial: "مادة سطح العمل",
 					shapes: { I: "مستقيم", L: "L يسار", J: "L يمين", U: "U" },
 					lblWall: "الحائط",
-					wallsShort: { left: "يسار", back: "وسط", right: "يمين" },
 					typesAlu: "أبواب ونوافذ ألمنيوم",
 					tabAlu: "ألمنيوم",
 					aluAddTitle: "إضافة باب أو نافذة ألمنيوم",
@@ -1500,7 +1477,7 @@
 					barTitle: "مخطط تقطيع قضبان الألمنيوم",
 					barName: "قضيب",
 					barTimes: "العدد:",
-					barLeft: "الباقي (سم):",
+					barLeft: "الباقي:",
 					aluSettingsTitle: "الألمنيوم",
 					lbl_barLength: "طول القضيب (سم)",
 					lbl_glassPlay: "فراغ حول الزجاج (مم)",
@@ -1531,10 +1508,10 @@
 					sizeTall: "وحدات أعلى من سطح العمل:",
 					heightBtn: "ضبط ارتفاع الوحدات السفلية",
 					undoHeightBtn: "تراجع عن ضبط الارتفاع",
-					heightHint: "لتصل إلى سطح العمل. ارتفاعه من الأسفل (سم):",
-					gapHint: "فراغ تحت سطح العمل (سم):",
+					heightHint: "لتصل إلى سطح العمل. ارتفاعه من الأسفل:",
+					gapHint: "فراغ تحت سطح العمل:",
 					addStrip: "ملء الفراغ بشريط MDF",
-					stripText: "شريط MDF تحت سطح العمل (سم):",
+					stripText: "شريط MDF تحت سطح العمل:",
 					removeStrip: "إزالة الشريط",
 					autoCorner: "أضيفت تلقائياً لملء الزاوية",
 					walls: { left: "الحائط الأيسر", back: "الحائط الأوسط", right: "الحائط الأيمن", room: "وسط الغرفة" },
@@ -1578,7 +1555,6 @@
 					},
 					openDoors: "فتح الأبواب والأدراج",
 					closeDoors: "إغلاق الأبواب والأدراج",
-					clickHint: "اضغط على باب أو درج لفتحه أو إغلاقه",
 					lblStay: "زوج أذرع الرفع (درهم)",
 					lblSliding: "طقم باب منزلق (درهم)",
 					costStays: "أذرع الرفع (أزواج)",
@@ -1761,7 +1737,6 @@
 					lblMaterial: "Matériau du plan de travail",
 					shapes: { I: "Droite", L: "L à gauche", J: "L à droite", U: "U" },
 					lblWall: "Mur",
-					wallsShort: { left: "Gauche", back: "Fond", right: "Droite" },
 					typesAlu: "Portes et fenêtres alu",
 					tabAlu: "Aluminium",
 					aluAddTitle: "Ajouter une porte ou une fenêtre alu",
@@ -1790,7 +1765,7 @@
 					barTitle: "Plan de débit des barres d'aluminium",
 					barName: "Barre",
 					barTimes: "Quantité :",
-					barLeft: "Chute (cm) :",
+					barLeft: "Chute :",
 					aluSettingsTitle: "Aluminium",
 					lbl_barLength: "Longueur de barre (cm)",
 					lbl_glassPlay: "Jeu autour du verre (mm)",
@@ -1821,10 +1796,10 @@
 					sizeTall: "Éléments plus hauts que le plan de travail :",
 					heightBtn: "Ajuster la hauteur des éléments bas",
 					undoHeightBtn: "Annuler l'ajustement",
-					heightHint: "Pour toucher le plan de travail. Hauteur de son dessous (cm) :",
-					gapHint: "Vide sous le plan de travail (cm) :",
+					heightHint: "Pour toucher le plan de travail. Hauteur de son dessous :",
+					gapHint: "Vide sous le plan de travail :",
 					addStrip: "Combler avec une bande MDF",
-					stripText: "Bande MDF sous le plan de travail (cm) :",
+					stripText: "Bande MDF sous le plan de travail :",
 					removeStrip: "Retirer la bande",
 					autoCorner: "Ajouté automatiquement pour l'angle",
 					walls: { left: "Mur gauche", back: "Mur du fond", right: "Mur droit", room: "Centre de la pièce" },
@@ -1868,7 +1843,6 @@
 					},
 					openDoors: "Ouvrir portes et tiroirs",
 					closeDoors: "Fermer portes et tiroirs",
-					clickHint: "Cliquez sur une porte ou un tiroir pour l'ouvrir ou le fermer",
 					lblStay: "Paire de compas (MAD)",
 					lblSliding: "Kit coulissant (MAD)",
 					costStays: "Compas de porte (paires)",
@@ -2246,11 +2220,6 @@
 				if (edited) showPlace(edited);
 			}
 
-			function moveUnit(id, wall) {
-				units.find((u) => u.id === id).wall = wall;
-				saveAndRender();
-			}
-
 			// Adds what is in the form to an empty wall
 			function addToWall(wall) {
 				const type = { type: el("type").value };
@@ -2387,10 +2356,16 @@
 						)
 						.join("");
 				}
+				// The buttons stay inside the drawing, and hide with a wall moved away
+				const { clientWidth: W, clientHeight: H } = el("view");
+				const AWAY = 60; // px
 				spots.forEach(({ at: [x, y] }, n) => {
 					const button = box.children[n];
-					button.style.left = `${x}px`;
-					button.style.top = `${y}px`;
+					const [w, h] = [button.offsetWidth / 2 + 6, button.offsetHeight / 2 + 6];
+					button.style.left = `${clamp(x, w, W - w)}px`;
+					button.style.top = `${clamp(y, h, H - h)}px`;
+					const away = x < -AWAY || x > W + AWAY || y < -AWAY || y > H + AWAY;
+					button.style.visibility = away ? "hidden" : "";
 					button.disabled = isEditing();
 				});
 			}
@@ -2415,7 +2390,8 @@
 					el("wall"),
 					places.map((w) => [w, corner ? t.corners[w] : t.walls[w]]),
 				);
-				el("wallField").hidden = places.length < 2;
+				// even a single corner is shown: a cabinet from another shape moves there
+				el("wallField").hidden = places.length < (corner ? 1 : 2);
 			}
 
 			// Units under a stove or a sink
@@ -2562,7 +2538,7 @@
 				el("heightBtn").hidden = el("heightHint").hidden = !short;
 				el("undoHeightBtn").hidden = !beforeHeights;
 				el("heightBtn").disabled = el("undoHeightBtn").disabled = isEditing();
-				el("heightHint").textContent = `${i18n[lang].heightHint} ${ltr(bestLevel())}`;
+				el("heightHint").textContent = `${i18n[lang].heightHint} ${ltr(bestLevel())} ${i18n[lang].cm}`;
 			}
 
 			function legsOf(u) {
@@ -2893,12 +2869,12 @@
 				drawCanvas();
 			}
 
+			// Says which unit keeps the clicked door from opening
 			function showViewNote() {
 				const t = i18n[lang];
 				const note = el("viewNote");
-				note.hidden = kitchenMode !== "3d" || !drawnFaces.some((f) => f.part);
-				note.className = `no-print${blockedBy ? " unit-hint" : ""}`;
-				note.innerHTML = blockedBy ? `${t.clashBody} ${ltr(`#${blockedBy}`)}` : t.clickHint;
+				note.hidden = kitchenMode !== "3d" || !blockedBy;
+				note.innerHTML = note.hidden ? "" : `${t.clashBody} ${ltr(`#${blockedBy}`)}`;
 			}
 
 			function toggleDoors() {
@@ -3943,7 +3919,7 @@
 							const font = Math.min(105, (long - 2 * slope) / (text.length * 0.6));
 							return `<path d="M${x0} ${H}H${x0 + long}L${x0 + long - slope} 0H${x0 + slope}Z" fill="${ALU_COLORS[color]}" stroke="#0f172a" stroke-width="8"/><text x="${x0 + long / 2}" y="${H / 2}" font-size="${font}" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="${inkOn(color)}">${text}</text>`;
 						});
-						return `<figure><figcaption>${t.barName} ${ltr(BARS[bar].name)} - ${t.aluColors[color]} - ${t.barTimes} ${ltr(times)} - ${t.barLeft} ${ltr(round1(left / 10))}</figcaption><svg viewBox="-6 -6 ${size + 12} ${H + 12}" direction="ltr" role="img"><rect width="${size}" height="${H}" fill="#e2e8f0" stroke="#94a3b8" stroke-width="6" stroke-dasharray="30 20"/>${shapes.join("")}</svg></figure>`;
+						return `<figure><figcaption>${t.barName} ${ltr(BARS[bar].name)} - ${t.aluColors[color]} - ${t.barTimes} ${ltr(times)} - ${t.barLeft} ${ltr(round1(left / 10))} ${t.cm}</figcaption><svg viewBox="-6 -6 ${size + 12} ${H + 12}" direction="ltr" role="img"><rect width="${size}" height="${H}" fill="#e2e8f0" stroke="#94a3b8" stroke-width="6" stroke-dasharray="30 20"/>${shapes.join("")}</svg></figure>`;
 					})
 					.join("");
 			}
@@ -4072,34 +4048,28 @@
 
 				// One edit at a time: finish or cancel it first
 				const locked = isEditing() ? " disabled" : "";
-				// Walls, or corners for a corner cabinet
-				const wallButtons = (u) => {
+				// Wall, or corner of a corner cabinet
+				const placeText = (u) => {
 					if (isFree(u)) return "";
 					if (isOnTop(u)) {
 						const host = hostOf(u);
 						return host ? `<div>${t.onHost} ${ltr(`#${units.indexOf(host) + 1}`)}</div>` : "";
 					}
-					const corner = u.type === "corner";
-					const places = corner ? cornersOf() : wallsOf();
-					if (!places.length || (places.length < 2 && placeOf(u)))
-						return corner && placeOf(u) ? `<div>${t.corners[placeOf(u)]}</div>` : "";
-					const buttons = places.map((w) => {
-						const active = placeOf(u) === w;
-						const taken = corner && !active && cornerUnits()[w];
-						const name = corner ? t.corners[w] : t.walls[w];
-						return `<button onclick="moveUnit(${u.id}, '${w}')" class="${active ? "active" : ""}" aria-pressed="${active}" title="${name}" aria-label="${name}"${taken ? " disabled" : locked}>${t.wallsShort[w]}</button>`;
-					});
-					return `<div class="unit-walls">${buttons.join("")}</div>`;
+					const place = placeOf(u);
+					if (!place || wallsOf().length < 2) return "";
+					return `<div>${(u.type === "corner" ? t.corners : t.walls)[place]}</div>`;
 				};
 				showHeights();
 				const gapInfo = (u) => {
 					const gap = gapOver(u);
 					if (!gap) return "";
-					const [style, text, action] = u.strip
-						? ["", t.stripText, t.removeStrip]
-						: ["unit-hint", t.gapHint, t.addStrip];
-					return `<div class="${style}">${text} ${ltr(gap)}</div><button class="strip" onclick="toggleStrip(${u.id})"${locked}>${action}</button>`;
+					const [style, text] = u.strip ? ["unit-note", t.stripText] : ["unit-hint", t.gapHint];
+					return `<div class="${style}">${text} ${ltr(gap)} ${t.cm}</div>`;
 				};
+				const stripButton = (u) =>
+					gapOver(u)
+						? `<button class="strip" onclick="toggleStrip(${u.id})"${locked}>${u.strip ? t.removeStrip : t.addStrip}</button>`
+						: "";
 				el("unitsList").innerHTML = units
 					.map(
 						(u, i) => `
@@ -4115,7 +4085,7 @@
             ${isAppliance(u) && u.stand ? `<div>${t.standText} ${ltr(u.stand)} ${t.cm}</div>` : ""}
             ${feetOf(u) && !isAppliance(u) ? `<div>${t.legsText} ${ltr(feetOf(u))} ${t.cm}</div>` : ""}
             ${u.auto ? `<div>${t.autoCorner}</div>` : ""}
-            ${wallButtons(u)}
+            ${placeText(u)}
             ${!isPlaced(u) ? `<div class="unit-hint">${isOnTop(u) ? t.noHost : t.noCorner}</div>` : ""}
             ${gapInfo(u)}
             ${clashText(u)}
@@ -4123,6 +4093,7 @@
           </div>
           <button class="del" onclick="removeUnit(${u.id})"${locked} title="${t.remove}" aria-label="${t.remove}">×</button>
           <div class="unit-actions">
+            ${stripButton(u)}
             <button onclick="startEdit(${u.id})"${locked}>${t.edit}</button>
             <button onclick="duplicateUnit(${u.id})"${locked}>${t.duplicate}</button>
           </div>
