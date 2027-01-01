@@ -362,6 +362,9 @@
 				background: #f8fafc;
 				margin-bottom: 8px;
 			}
+			#listScroll .unit-item {
+				cursor: pointer; /* shows it on the drawing */
+			}
 			.unit-item.editing {
 				border-color: var(--accent);
 				background: #fffbeb;
@@ -383,13 +386,22 @@
 				flex-wrap: wrap;
 				gap: 8px;
 			}
-			.unit-actions .strip {
-				flex-basis: 100%; /* above the others, as wide as both */
+			.unit-actions .strip,
+			.unit-actions .lock {
+				flex-basis: 100%; /* above or under the others, as wide as both */
 			}
 			.unit-actions button {
 				flex: 1;
 				background: #e2e8f0;
 				color: var(--text);
+			}
+			.unit-item.spotted .unit-actions button:not([aria-pressed="true"]) {
+				background: #fff;
+				box-shadow: inset 0 0 0 1px #64748b;
+			}
+			.unit-actions .lock[aria-pressed="true"] {
+				background: var(--bg);
+				color: #fff;
 			}
 			.unit-num {
 				flex: none;
@@ -886,7 +898,11 @@
 						</div>
 					</div>
 					<label id="lblAluOpening"></label>
-					<select id="aluOpening" aria-labelledby="lblAluOpening" style="margin-bottom: 10px"></select>
+					<select id="aluOpening" aria-labelledby="lblAluOpening" style="margin-bottom: 10px" onchange="showAluSwing()"></select>
+					<div id="aluSwingField">
+						<label id="lblAluSwing"></label>
+						<select id="aluSwing" aria-labelledby="lblAluSwing" style="margin-bottom: 10px"></select>
+					</div>
 					<label id="lblAluColor"></label>
 					<select id="aluColor" aria-labelledby="lblAluColor" style="margin-bottom: 10px"></select>
 					<button style="width: 100%" onclick="addAlu()" id="aluAddBtn"></button>
@@ -1288,7 +1304,9 @@
 				zoom = 1,
 				panX = 0,
 				panY = 0,
-				pan2D = 0;
+				pan2D = 0,
+				up2D = 0, // the same, downwards
+				zoom2D = 1;
 
 			const SETTINGS_KEY = "elmadi_3d_settings_v1";
 			const SETTING_DEFAULTS = {
@@ -1680,6 +1698,8 @@
 					lblAluFill: "التعبئة",
 					aluFills: { glass: "زجاج", mdf: "لوح MDF (4 مم)", panel: "لوح ألمنيوم" },
 					lblAluOpening: "طريقة الفتح",
+					lblAluSwing: "اتجاه الفتح",
+					aluSwings: { in: "نحو الداخل (المطبخ)", out: "نحو الخارج" },
 					aluFixed: "ثابت (لا يفتح)",
 					lblAluColor: "لون الألمنيوم",
 					aluColors: { silver: "طبيعي", white: "أبيض", black: "أسود", anthracite: "رمادي داكن", bronze: "برونزي" },
@@ -1793,6 +1813,8 @@
 					remove: "حذف",
 					edit: "تعديل",
 					duplicate: "نسخ",
+					lock: "تثبيت المكان",
+					unlock: "إلغاء التثبيت",
 					editTitle: "تعديل الوحدة",
 					saveBtn: "حفظ التعديلات",
 					cancelBtn: "إلغاء",
@@ -1996,6 +2018,8 @@
 					lblAluFill: "Remplissage",
 					aluFills: { glass: "Verre", mdf: "Panneau MDF (4 mm)", panel: "Panneau aluminium" },
 					lblAluOpening: "Ouverture",
+					lblAluSwing: "Sens d'ouverture",
+					aluSwings: { in: "Vers l'intérieur (cuisine)", out: "Vers l'extérieur" },
 					aluFixed: "Fixe (ne s'ouvre pas)",
 					lblAluColor: "Couleur de l'aluminium",
 					aluColors: { silver: "Naturel", white: "Blanc", black: "Noir", anthracite: "Anthracite", bronze: "Bronze" },
@@ -2109,6 +2133,8 @@
 					remove: "Supprimer",
 					edit: "Modifier",
 					duplicate: "Dupliquer",
+					lock: "Verrouiller",
+					unlock: "Déverrouiller",
 					editTitle: "Modifier le caisson",
 					saveBtn: "Enregistrer les modifications",
 					cancelBtn: "Annuler",
@@ -3138,8 +3164,8 @@
 				const boxes = layoutUnits();
 				el("printKitchen").hidden = !(boxes.length || aluItems().some(aluWall) || (hasRoom() && !aluItems().length));
 				if (el("printKitchen").hidden) return;
-				const kept = [zoom, panX, panY, pan2D, spotted];
-				[zoom, panX, panY, pan2D, spotted] = [1, 0, 0, 0, null];
+				const kept = [zoom, panX, panY, pan2D, up2D, zoom2D, spotted];
+				[zoom, panX, panY, pan2D, up2D, zoom2D, spotted] = [1, 0, 0, 0, 0, 1, null];
 				for (const [view, draw] of [["2d", draw2D], ["3d", draw3D]]) {
 					el(`printTitle${view}`).textContent = t[`tab${view}`];
 					const c = el(`print${view}`);
@@ -3151,7 +3177,7 @@
 					ctx.scale(sharp, sharp);
 					draw(ctx, W, H, boxes, []);
 				}
-				[zoom, panX, panY, pan2D, spotted] = kept;
+				[zoom, panX, panY, pan2D, up2D, zoom2D, spotted] = kept;
 			}
 
 			// Sections stay open or closed after a reload
@@ -3278,7 +3304,15 @@
 				return other ? units.indexOf(other.u) + 1 : 0;
 			}
 
-			function togglePart({ u, key }) {
+			function togglePart({ u, key, alu }) {
+				if (alu) {
+					const id = `A${alu.id}`;
+					const boxes = layoutUnits();
+					blockedBy = isAluOpen(alu, boxes) ? 0 : unitHitBy(alu, boxes);
+					if (!blockedBy && !flipped.delete(id)) flipped.add(id);
+					drawCanvas();
+					return;
+				}
 				const id = `${u.id}:${key}`;
 				blockedBy = isPartOpen(u, key) ? 0 : hitWhenOpen(u, key);
 				if (!blockedBy && !flipped.delete(id)) flipped.add(id);
@@ -4029,10 +4063,36 @@
 			// Bars, with their section in cm: "face" is the width seen from the
 			// front, and "rebate" how deep the glass goes into it. The bars of the
 			// windows are 25 × 25 mm tubes, with fins of 10 mm that are 6 mm apart.
+			// "section" is the same bar cut across, for the 3D view, as rectangles
+			// [from, to, back, front]: from the edge of the leaf towards the glass,
+			// then from the outside of the wall towards the room. "pane" is the middle
+			// of the groove.
+			const TUBE = [[0, 2.5, 0, 2.5], [2.5, 3.5, 0, 0.1], [2.5, 3.5, 0.7, 0.8]];
 			const BARS = {
-				P9298: { name: "P9298-PROVI 50x21", types: ["door"], face: 5, rebate: 0.8 },
-				P8937: { name: "P8937-TBC3-25B", types: ["window"], face: 3.5, rebate: 1 },
-				P8938: { name: "P8938-TBC4-25", types: ["window"], face: 3.5, rebate: 1 },
+				P9298: {
+					name: "P9298-PROVI 50x21",
+					types: ["door"],
+					face: 5,
+					rebate: 0.8,
+					pane: 0.31,
+					section: [
+						[0, 5, 0.5, 1.57],
+						[0, 4.2, 0, 0.5],
+						[4.2, 5, 0, 0.12],
+						[0, 0.15, 1.57, 2.17],
+						[0.15, 0.8, 1.97, 2.17],
+					],
+				},
+				P8937: { name: "P8937-TBC3-25B", types: ["window"], face: 3.5, rebate: 1, pane: 0.4, section: TUBE },
+				P8938: {
+					name: "P8938-TBC4-25",
+					types: ["window"],
+					face: 3.5,
+					rebate: 1,
+					pane: 0.4,
+					// two more fins, across the others
+					section: [...TUBE, [2.4, 2.5, -1, 0], [1.7, 1.8, -1, 0]],
+				},
 			};
 			const ALU_COLORS = {
 				silver: "#c3cad3",
@@ -4062,6 +4122,7 @@
 				fillSelect(el("aluType"), Object.entries(t.aluTypes));
 				fillSelect(el("aluFill"), Object.entries(t.aluFills));
 				fillSelect(el("aluColor"), Object.entries(t.aluColors));
+				fillSelect(el("aluSwing"), Object.entries(t.aluSwings));
 				fillAluBars();
 				fillAluOpenings();
 				showAluPlace();
@@ -4120,7 +4181,7 @@
 
 			// Units in front of a wall, near enough to block a door or a window there
 			const IN_FRONT = { door: 60, window: 5 }; // cm
-			function unitsAt(a, boxes) {
+			function unitsAt(a, boxes, reach = IN_FRONT[a.type]) {
 				const wall = aluWall(a);
 				const bare = isBare(wall) && bareAreas(boxes).find((w) => w.wall === wall);
 				return boxes.flatMap((b) => {
@@ -4131,13 +4192,58 @@
 						right: (bare ? bare.x1 : b.room) - b.x1,
 						front: bare && bare.z0 - b.z1,
 					}[wall];
-					if (away >= IN_FRONT[a.type] - 0.05) return [];
+					if (away >= reach - 0.05) return [];
 					const [s0, s1] = {
 						back: [b.x0, b.x1],
 						front: [bare.x1 - b.x1, bare.x1 - b.x0],
 					}[wall] ?? [b.z0, b.z1];
 					return [{ b, s0, s1, y0: isHung(b.u) ? b.y0 : 0, y1: b.y1 }];
 				});
+			}
+
+			// Doors and windows open at 90°, as one: their two leaves share a handle.
+			// One that would hit a unit inside of the kitchen stays closed.
+			const isAluOpen = (a, boxes) =>
+				a.opening !== "fixed" && doorsOpen !== flipped.has(`A${a.id}`) && !unitHitBy(a, boxes);
+
+			// Number of the unit that an opened leaf would hit, or 0
+			function unitHitBy(a, boxes) {
+				if (a.swing === "out") return 0;
+				const own = aluBox(a);
+				const wide = leafOf(a).w;
+				const thick = frontOf(a);
+				for (let n = 0; n < a.leaves; n++) {
+					const x = [0, thick].map((v) => leafPose(a, n, true).spot(0, 0, v)[0]);
+					const s = x.map((d) => (aluWall(a) === "left" ? own.s1 - d : own.s0 + d));
+					const leaf = { s0: Math.min(...s), s1: Math.max(...s), y0: own.y0, y1: own.y1 };
+					const hit = unitsAt(a, boxes, thick + wide).find((p) => overlap(p, leaf));
+					if (hit) return units.indexOf(hit.b.u) + 1;
+				}
+				return 0;
+			}
+
+			// How far the bars come out into the room
+			const frontOf = (a) => Math.max(...BARS[a.bar].section.map((part) => part[3]));
+			const hingesRight = (a, n) => a.opening === "right" || (a.opening === "double" && n === 1);
+
+			// Where a leaf is in its opening. "spot" maps its own width, height and
+			// depth to those of the opening, and "turn" does it for a direction. It
+			// turns around its edge, on the side of the room or outside.
+			function leafPose(a, n, open) {
+				const { w } = leafOf(a);
+				const from = n * (w + LEAF_GAP);
+				if (!open) return { spot: (x, y, v) => [from + x, y, v], turn: (t) => t };
+				const V = frontOf(a);
+				const right = hingesRight(a, n);
+				const back = ([tx, ty, tv]) => [tv, ty, -tx];
+				const forth = ([tx, ty, tv]) => [-tv, ty, tx];
+				if (a.swing === "out")
+					return right
+						? { spot: (x, y, v) => [from + w - v, y, x - w], turn: back }
+						: { spot: (x, y, v) => [from + v, y, -x], turn: forth };
+				return right
+					? { spot: (x, y, v) => [from + w - V + v, y, V + w - x], turn: forth }
+					: { spot: (x, y, v) => [from + V - v, y, V + x], turn: back };
 			}
 
 			// What is wrong with the place of an item, as texts
@@ -4222,6 +4328,11 @@
 					...styles.map((k) => [k, t.openings[k]]),
 					["fixed", t.aluFixed],
 				]);
+				showAluSwing();
+			}
+
+			function showAluSwing() {
+				el("aluSwingField").hidden = el("aluOpening").value === "fixed";
 			}
 
 			function changeAluType() {
@@ -4249,6 +4360,7 @@
 				bar: "aluBar",
 				fill: "aluFill",
 				opening: "aluOpening",
+				swing: "aluSwing",
 				color: "aluColor",
 			};
 
@@ -4293,6 +4405,7 @@
 				}
 				const old = items[index];
 				if (placed) {
+					if (old?.lock) a.lock = true;
 					const [size, ceil] = [lengthOf(wall), wallSize("ceil")];
 					if (size && (a.pos ?? 0) + a.w > size) {
 						showAluError((t) => `${t.errAluWall} ${ltr(size)} ${t.cm}`);
@@ -4340,7 +4453,8 @@
 				el("aluWall").value = aluWall(a) ?? "none";
 				showAluPlace();
 				fillAluOpenings();
-				for (const [k, field] of Object.entries(ALU_CHOICES)) el(field).value = a[k];
+				for (const [k, field] of Object.entries(ALU_CHOICES)) el(field).value = a[k] ?? "in"; // older ones have no "swing"
+				showAluSwing();
 				showAluError();
 				chooseForm("alu");
 				render();
@@ -4359,10 +4473,19 @@
 				const index = items.findIndex((a) => a.id === id);
 				const next = Math.max(Date.now(), ...items.map((a) => a.id + 1));
 				const copy = { ...items[index], id: next };
+				delete copy.lock; // it still has to find its place
 				if (aluWall(copy)) copy.pos = findPlace(copy);
 				items.splice(index + 1, 0, copy);
 				saveAndRender();
 				showOutside(copy);
+			}
+
+			// A locked one cannot be dragged along its wall
+			function toggleLock(id) {
+				const a = aluItems().find((item) => item.id === id);
+				if (a.lock) delete a.lock;
+				else a.lock = true;
+				saveAndRender();
 			}
 
 			function removeAlu(id) {
@@ -4538,8 +4661,8 @@
 				const unit = Math.max(a.w, a.h) / 100;
 				const fill = { glass: "#d5e9f5", mdf: "#c9a77c", panel: color }[a.fill];
 				const shapes = [];
-				const poly = (points, fill, stroke = line, width = 0.35, pane = false) =>
-					shapes.push({ points, closed: true, fill, stroke, width: width * unit, pane });
+				const poly = (points, fill, stroke = line, width = 0.35) =>
+					shapes.push({ points, closed: true, fill, stroke, width: width * unit });
 				for (let n = 0; n < a.leaves; n++) {
 					const x = n * (leaf.w + LEAF_GAP);
 					const out = [[x, 0], [x + leaf.w, 0], [x + leaf.w, a.h], [x, a.h]];
@@ -4549,7 +4672,7 @@
 						[x + leaf.w - face, a.h - face],
 						[x + face, a.h - face],
 					];
-					poly(inn, fill, line, 0.35, true);
+					poly(inn, fill);
 					for (let i = 0; i < 4; i++) {
 						const j = (i + 1) % 4;
 						poly([out[i], out[j], inn[j], inn[i]], color);
@@ -4595,17 +4718,15 @@
 				return `<svg viewBox="${-pad} ${-unit} ${a.w + pad + unit} ${a.h + pad + unit}" direction="ltr" role="img">${parts.join("")}</svg>`;
 			}
 
-			// In the preview. "at" maps cm, from its bottom left corner as seen from
+			// In the 2D preview. "at" maps cm, from its bottom left corner as seen from
 			// inside the room, to the canvas.
-			function drawAlu(ctx, a, at, { wrong = false, seeThrough = false, clearPane = false } = {}) {
+			function drawAlu(ctx, a, at, { wrong = false } = {}) {
 				const corners = [at(0, 0), at(a.w, 0), at(a.w, a.h), at(0, a.h)];
 				const [low, , , up] = corners;
 				const px = Math.hypot(up[0] - low[0], up[1] - low[1]) / a.h; // per cm
 				ctx.save();
-				if (seeThrough) ctx.globalAlpha = 0.25;
 				ctx.lineJoin = "round";
-				for (const { points, closed, fill, stroke, width, dash, cap, pane } of aluShapes(a)) {
-					if (clearPane) ctx.globalAlpha = pane ? 0.45 : 1; // the kitchen shows behind
+				for (const { points, closed, fill, stroke, width, dash, cap } of aluShapes(a)) {
 					const list = points.map(([x, y]) => at(x, a.h - y));
 					ctx.lineWidth = Math.max(0.7, width * px);
 					ctx.lineCap = cap ?? "butt";
@@ -4619,11 +4740,257 @@
 					}
 				}
 				ctx.restore();
-				if (seeThrough) return; // and so are the clicks
 				drawnFaces.push({ points: corners, alu: a });
 				ctx.lineWidth = 3;
 				if (heldAlu?.a === a) polygon(ctx, corners, HELD_FILL, HELD_COLOR);
 				else if (wrong) polygon(ctx, corners, OVER_FILL, OVER_COLOR);
+			}
+
+			// A leaf in 3D, built with its bars. "at" maps its width, its height and the
+			// distance from its outside face, towards the room, and "toward" says how
+			// much these come towards the viewer. Returns its handle on the canvas.
+			const aluLayer = document.createElement("canvas");
+			function drawLeaf3D(ctx, a, n, at, toward, { seeThrough, clearPane } = {}) {
+				const [tx, ty, tv] = toward;
+				const bar = BARS[a.bar];
+				const base = ALU_COLORS[a.color];
+				const dark = lineColor(base) !== "#0f172a" || a.color === "anthracite" || a.color === "bronze";
+				const edge = dark ? "rgba(203,213,225,0.55)" : "#475569";
+				const px = Math.hypot(...[0, 1].map((i) => at(0, a.h, 0)[i] - at(0, 0, 0)[i])) / a.h;
+				const thin = clamp(px * 0.12, 0.4, 1.2);
+				// Seen from outside, it is drawn apart and then faded as a whole
+				let pen = ctx;
+				if (seeThrough) {
+					aluLayer.width = ctx.canvas.width; // and clears it
+					aluLayer.height = ctx.canvas.height;
+					pen = aluLayer.getContext("2d");
+				}
+				pen.save();
+				pen.lineJoin = "round";
+				pen.lineWidth = thin;
+
+				// light from above and from the front
+				const LIGHT = dark ? { top: 0.34, side: 0.16, under: -0.3 } : { top: 0.25, side: -0.16, under: -0.3 };
+				const fill = (points, color, light) => {
+					polygon(pen, points, color, color); // its own color closes the joints
+					const tint = light > 0 ? `rgba(255,255,255,${light})` : `rgba(0,0,0,${-light})`;
+					if (light) polygon(pen, points, tint);
+				};
+				const lightOf = (x, y) => (y > 0 ? LIGHT.top : y < 0 ? LIGHT.under : x ? LIGHT.side : 0);
+
+				// One side of a leaf, cut at 45°: 0 is the bottom one, then around
+				const OUT = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+				const drawBar = (x, { w, h }, side, [u0, u1, v0, v1]) => {
+					const [ox, oy] = OUT[side];
+					const spot = (corner, u, v) => {
+						const left = corner % 4 === 0 || corner % 4 === 3;
+						const low = corner % 4 < 2;
+						return at(x + (left ? u : w - u), low ? u : h - u, v);
+					};
+					const face = (p, q, light) => {
+						const points = [spot(side, ...p), spot(side + 1, ...p), spot(side + 1, ...q), spot(side, ...q)];
+						fill(points, base, light);
+						// only where the bar really turns
+						if (turnsAt(bar, ...p)) strokeLine(pen, [points[0], points[1]], edge, thin);
+						if (turnsAt(bar, ...q)) strokeLine(pen, [points[2], points[3]], edge, thin);
+						strokeLine(pen, [points[1], points[2]], edge, thin * 0.7); // the joint
+					};
+					const out = ox * tx + oy * ty;
+					if (out > 0.001) face([u0, v0], [u0, v1], lightOf(ox, oy));
+					if (out < -0.001) face([u1, v0], [u1, v1], lightOf(-ox, -oy));
+					if (tv > 0.001) face([u0, v1], [u1, v1], 0);
+					if (tv < -0.001) face([u0, v0], [u1, v0], 0);
+				};
+
+				const drawPane = (x, { w, h }) => {
+					const from = bar.face - bar.rebate;
+					const point = (i, j) => at(x + from + i * (w - 2 * from), from + j * (h - 2 * from), bar.pane);
+					const color = { glass: "#d5e9f5", mdf: "#c9a77c", panel: base }[a.fill];
+					pen.save();
+					if (clearPane && a.fill === "glass") pen.globalAlpha *= 0.45; // the kitchen shows behind
+					polygon(pen, [point(0, 0), point(1, 0), point(1, 1), point(0, 1)], color);
+					if (a.fill === "glass")
+						for (const [p, q] of [[0.12, 0.3], [0.36, 0.42]])
+							polygon(pen, [point(p, 0), point(q, 0), point(q + 0.4, 1), point(p + 0.4, 1)], "rgba(255,255,255,0.4)");
+					pen.restore();
+				};
+
+				const drawLeaf = (x, leaf) => {
+					// farthest bar first
+					const sides = [0, 1, 2, 3].sort(
+						(i, j) => OUT[i][0] * tx + OUT[i][1] * ty - OUT[j][0] * tx - OUT[j][1] * ty,
+					);
+					const [before, after] = [[], []];
+					for (const side of sides) {
+						const out = OUT[side][0] * tx + OUT[side][1] * ty;
+						const parts = bar.section.map((part) => ({
+							part,
+							lo: [part[0], 0, part[2]],
+							hi: [part[1], 1, part[3]],
+						}));
+						for (const { part } of sortByDepth(parts, [-out, 0, tv])) {
+							// in front of the glass, or behind it
+							const near = part[3] <= bar.pane ? tv < 0 : part[2] >= bar.pane ? tv > 0 : out > 0;
+							(near ? after : before).push([side, part]);
+						}
+					}
+					before.forEach(([side, part]) => drawBar(x, leaf, side, part));
+					drawPane(x, leaf);
+					after.forEach(([side, part]) => drawBar(x, leaf, side, part));
+				};
+
+				// Handles and hinges, as small blocks [x0, x1, y0, y1, v0, v1]
+				const metal = dark ? "#cbd5e1" : "#64748b";
+				const drawBlock = ([x0, x1, y0, y1, v0, v1]) => {
+					const faces = [];
+					const fx = tx > 0 ? x1 : x0;
+					const fy = ty > 0 ? y1 : y0;
+					const fv = tv > 0 ? v1 : v0;
+					if (Math.abs(tx) > 0.001) faces.push([[[fx, y0, v0], [fx, y1, v0], [fx, y1, v1], [fx, y0, v1]], -0.2]);
+					if (Math.abs(ty) > 0.001) faces.push([[[x0, fy, v0], [x1, fy, v0], [x1, fy, v1], [x0, fy, v1]], ty > 0 ? 0.3 : -0.35]);
+					if (Math.abs(tv) > 0.001) faces.push([[[x0, y0, fv], [x1, y0, fv], [x1, y1, fv], [x0, y1, fv]], 0]);
+					for (const [points, light] of faces) {
+						const list = points.map((p) => at(...p));
+						fill(list, metal, light);
+						strokeLine(pen, [...list, list[0]], "#334155", thin * 0.7);
+					}
+				};
+				const leaf = leafOf(a);
+				const [inner, outer] = [[], []]; // on the side of the room, and outside
+				const levers = [];
+				if (a.opening !== "fixed") {
+					const top = frontOf(a);
+					const tube = bar.section[0];
+					const middle = (tube[0] + tube[1]) / 2;
+					const y = a.h / 2;
+					const right = hingesRight(a, n);
+					const count = a.h > 160 ? 3 : 2;
+					const long = Math.min(9, a.h / 8);
+					const edgeX = right ? leaf.w - 1.3 : 0;
+					for (let i = 0; i < count; i++) {
+						const low = a.h * 0.1 + (i * (a.h * 0.8 - long)) / (count - 1);
+						const hinge = [edgeX, edgeX + 1.3, low, low + long];
+						if (a.swing === "out") outer.push([...hinge, -0.9, 0]);
+						else inner.push([...hinge, top, top + 0.9]);
+					}
+					const hx = right ? middle : leaf.w - middle;
+					const way = right ? 1 : -1; // towards the hinges
+					const half = Math.min(a.type === "door" ? 8 : 3.5, a.h / 8);
+					const handle = (front, sign) => {
+						const block = (x0, x1, y0, y1, v0, v1) => [
+							Math.min(x0, x1),
+							Math.max(x0, x1),
+							y0,
+							y1,
+							Math.min(front + sign * v0, front + sign * v1),
+							Math.max(front + sign * v0, front + sign * v1),
+						];
+						const v = front + sign * 4;
+						levers.push(
+							a.type === "door"
+								? [[hx, y, v], [hx + way * 12, y, v]]
+								: [[hx, y, v], [hx, y - 2.6 * half, v]],
+						);
+						const stem = [hx - 0.7, hx + 0.7, y - 0.7, y + 0.7, 0.5, 3];
+						return a.type === "door"
+							? [
+									block(hx - 1.6, hx + 1.6, y - half, y + half, 0, 0.5),
+									block(...stem),
+									block(hx - way * 0.9, hx + way * 12, y - 0.9, y + 0.9, 3, 4.2),
+								]
+							: [
+									block(hx - 1, hx + 1, y - half, y + half, 0, 0.5),
+									block(...stem),
+									block(hx - 0.8, hx + 0.8, y - 2.6 * half, y + 0.9, 3, 4),
+								];
+					};
+					// two leaves share one handle, and windows open from inside
+					if (!(a.opening === "double" && n === 1)) {
+						inner.push(...handle(tube[3], 1));
+						if (a.type === "door") outer.push(...handle(0, -1));
+					}
+				}
+				// each block comes out further than the one before
+				const [far, near] = tv > 0 ? [outer, inner] : [inner, outer];
+				[...far].reverse().forEach(drawBlock);
+				drawLeaf(0, leaf);
+				near.forEach(drawBlock);
+				pen.restore();
+
+				if (seeThrough) {
+					ctx.save();
+					ctx.globalAlpha = 0.3;
+					ctx.drawImage(aluLayer, 0, 0);
+					ctx.restore();
+				}
+				const lever = tv > 0 ? levers[0] : levers.at(-1);
+				return lever?.map((p) => at(...p));
+			}
+
+			// A door or a window in its wall. "at" and "toward" are those of the
+			// opening, from its bottom left corner as seen from inside. The leaves that
+			// open into the room are drawn with the units: see openLeaves.
+			function drawAlu3D(ctx, a, at, toward, { wrong, open, inside, clicks }) {
+				const look = { seeThrough: !clicks, clearPane: !inside };
+				const leaves = Array.from({ length: a.leaves }, (_, n) => n);
+				if (toward[0] < 0) leaves.reverse();
+				const part = { alu: a, key: "leaf" };
+				const draw = (n, options) => {
+					const { spot, turn } = leafPose(a, n, open);
+					return drawLeaf3D(ctx, a, n, (...p) => at(...spot(...p)), turn(toward), options);
+				};
+				const front = !open && toward[2] > 0 ? BARS[a.bar].section[0][3] : 0;
+				const corners = [at(0, 0, front), at(a.w, 0, front), at(a.w, a.h, front), at(0, a.h, front)];
+				const handles = [];
+				if (open) {
+					ctx.lineWidth = 1;
+					polygon(ctx, corners, inside ? "#f8fafc" : null, "#64748b"); // the hole
+				}
+				if (!open) leaves.forEach((n) => handles.push(draw(n, look)));
+				else if (a.swing === "out" && inside) {
+					// behind the wall: clear through the hole, and faint elsewhere
+					leaves.forEach((n) => draw(n, { seeThrough: true }));
+					ctx.save();
+					ctx.beginPath();
+					corners.forEach((p) => ctx.lineTo(...p));
+					ctx.clip();
+					leaves.forEach((n) => handles.push(draw(n, {})));
+					ctx.restore();
+				}
+				if (clicks) drawnFaces.push({ points: corners, alu: a });
+				if (open && a.swing === "out")
+					for (const n of leaves) {
+						if (!inside) handles.push(draw(n, look));
+						if (clicks) drawnFaces.push({ points: leafFace(a, n, at), alu: a, part });
+					}
+				// a faded one is opened from the other side, but can be closed
+				if (clicks || open)
+					for (const points of handles) if (points) drawnFaces.push({ points, part, handle: true });
+				if (!clicks) return;
+				ctx.lineWidth = 3;
+				if (heldAlu?.a === a) polygon(ctx, corners, HELD_FILL, HELD_COLOR);
+				else if (wrong) polygon(ctx, corners, OVER_FILL, OVER_COLOR);
+			}
+
+			// The middle of an opened leaf, on the canvas
+			function leafFace(a, n, at) {
+				const { w, h } = leafOf(a);
+				const { spot } = leafPose(a, n, true);
+				const v = frontOf(a) / 2;
+				return [[0, 0], [w, 0], [w, h], [0, h]].map(([x, y]) => at(...spot(x, y, v)));
+			}
+
+			// Whether a corner of the section is a real edge of the bar: two flat
+			// parts that follow each other have none between them
+			function turnsAt(bar, u, v) {
+				const known = (bar.edges ??= {});
+				return (known[`${u} ${v}`] ??= (() => {
+					const E = 0.01;
+					const solid = (x, y) => bar.section.some(([u0, u1, v0, v1]) => x > u0 && x < u1 && y > v0 && y < v1);
+					const around = [[E, E], [E, -E], [-E, -E], [-E, E]].map(([x, y]) => solid(u + x, v + y));
+					const count = around.filter(Boolean).length;
+					return count === 1 || count === 3 || (count === 2 && around[0] === around[2]);
+				})());
 			}
 
 			// Its number, while it is the one just clicked
@@ -4637,7 +5004,8 @@
 				const items = aluItems();
 				const nameOf = (a, i) =>
 					`${ltr(`A${i + 1}`)} - ${t.aluTypes[a.type]} ${ltr(`${a.w}×${a.h}`)} ${t.cm}${a.qty > 1 ? ` ${ltr(`(× ${a.qty})`)}` : ""}`;
-				const openingOf = (a) => (a.opening === "fixed" ? t.aluFixed : t.openings[a.opening]);
+				const openingOf = (a) =>
+					a.opening === "fixed" ? t.aluFixed : `${t.openings[a.opening]}${t.comma}${t.aluSwings[a.swing ?? "in"]}`;
 				el("aluSettings").hidden = !aluOpen && !items.length;
 				const placeOfAlu = (a) => {
 					const wall = aluWall(a);
@@ -4665,6 +5033,7 @@
           <div class="unit-actions">
             <button onclick="startAluEdit(${a.id})"${locked}>${t.edit}</button>
             <button onclick="duplicateAlu(${a.id})"${locked}>${t.duplicate}</button>
+            ${aluWall(a) ? `<button class="lock" onclick="toggleLock(${a.id})" aria-pressed="${!!a.lock}"${locked}>${a.lock ? t.unlock : t.lock}</button>` : ""}
           </div>
         </div>
       `,
@@ -4977,8 +5346,8 @@
 
 			function resetView() {
 				[rotY, rotX] = SHAPES[getWorktop().shape].view;
-				zoom = 1;
-				panX = panY = pan2D = 0;
+				zoom = zoom2D = 1;
+				panX = panY = pan2D = up2D = 0;
 			}
 
 			const DRAWER_PULL = 0.6; // share of the depth of an open drawer
@@ -5610,6 +5979,7 @@
 				const empty = getEmptyWalls(boxes);
 				let spots = [];
 				drawnFaces = [];
+				spotAt = null;
 				if (boxes.length || empty.length || hasRoom() || (mode === "2d" && outside().length))
 					spots = (mode === "3d" ? draw3D : draw2D)(ctx, c.width, c.height, boxes, empty);
 				showEmptyWalls(spots);
@@ -5774,6 +6144,9 @@
 				});
 			}
 
+			let shown2D = { left: 0, baseY: 0, scale: 1 }; // how the last 2D drawing is placed
+			let zoomPoint = null; // what stays in place at the next one
+
 			// Front view of each wall, side by side from left to right
 			// Returns the middle of each empty wall
 			function draw2D(ctx, W, H, boxes, empty) {
@@ -5847,18 +6220,35 @@
 
 				const top = Math.max(empty.length && EMPTY.height, wallSize("ceil"), hasRoom() ? tallest(boxes) : 0, ...boxes.map((b) => b.y1), ...others.map((a) => a.h + 15));
 				// Fill the view; very wide kitchens stay readable and can be dragged
-				const scale = Math.min(
-					3,
-					(H - 2 * margin - titleH - buttonH) / top,
-					Math.max(printing ? 0 : several ? 0.8 : 1.3, (W - 2 * margin) / right),
-				);
-				const baseY = Math.min(
-					H - margin,
-					Math.max((H + top * scale + titleH) / 2, margin + titleH + buttonH + top * scale),
-				);
+				const scale =
+					zoom2D *
+					Math.min(
+						3,
+						(H - 2 * margin - titleH - buttonH) / top,
+						Math.max(printing ? 0 : several ? 0.8 : 1.3, (W - 2 * margin) / right),
+					);
+				// Without moving it, the floor is at the bottom; the ceiling is reached
+				// by dragging down
+				const ceiling = margin + titleH + buttonH + top * scale;
+				const floorY = Math.min(H - margin, Math.max((H + top * scale + titleH) / 2, ceiling));
 				const total = right * scale;
-				pan2D = clamp(pan2D, Math.min(0, W - 2 * margin - total), 0);
-				const left = Math.max(margin, (W - total) / 2) + pan2D;
+				const startX = Math.max(margin, (W - total) / 2);
+				if (zoomPoint) {
+					// the point under the mouse stays there
+					pan2D = zoomPoint.x - zoomPoint.cmX * scale - startX;
+					up2D = zoomPoint.y + zoomPoint.cmY * scale - floorY;
+					zoomPoint = null;
+				}
+				const across = clamp(pan2D, Math.min(0, W - 2 * margin - total), 0);
+				const down = clamp(up2D, 0, Math.max(0, ceiling - floorY));
+				const left = startX + across;
+				const baseY = floorY + down;
+				if (!printing) {
+					[pan2D, up2D] = [across, down];
+					shown2D = { left, baseY, scale };
+					// a finger scrolls the page, unless the drawing itself goes up and down
+					viewCanvas.style.touchAction = ceiling - floorY > 1 ? "none" : "pan-y";
+				}
 				const at = (x, y) => [left + x * scale, baseY - y * scale];
 				const outline = (x0, x1, y0, y1) => [at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)];
 
@@ -6695,6 +7085,53 @@
 				};
 				const toward = [turn(1, 0, 0)[2], turn(0, 1, 0)[2], turn(0, 0, 1)[2]];
 
+				// From a place on an opening, in cm from its bottom left corner as seen from
+				// inside then towards the room, to one in the kitchen
+				const spotOn = ({ wall, x0, x1, z0 }, { s0, s1, y0 }) => (x, y, v = 0) =>
+					({
+						back: [x0 + s0 + x, y0 + y, v],
+						front: [x1 - s0 - x, y0 + y, z0 - v],
+						left: [x0 + v, y0 + y, s1 - x],
+						right: [x0 - v, y0 + y, s0 + x],
+					})[wall];
+				const towardOn = (wall) => {
+					const [x, y, z] = toward;
+					return { back: [x, y, z], front: [-x, y, -z], left: [-z, y, x], right: [z, y, -x] }[wall];
+				};
+				// Leaves opened into the room, among the units
+				const openLeaves = () =>
+					measured.flatMap((area) =>
+						openingsOn(area.wall)
+							.filter(({ a }) => a.swing !== "out" && isAluOpen(a, boxes))
+							.flatMap((opening) => {
+								const { a } = opening;
+								const { w, h } = leafOf(a);
+								const spot = spotOn(area, opening);
+								return Array.from({ length: a.leaves }, (_, n) => {
+									const pose = leafPose(a, n, true);
+									const ends = [[0, 0, 0], [w, h, frontOf(a)]].map((p) => spot(...pose.spot(...p)));
+									const at = (...p) => project(...spot(...p));
+									const part = { alu: a, key: "leaf" };
+									return {
+										lo: [0, 1, 2].map((k) => Math.min(ends[0][k], ends[1][k])),
+										hi: [0, 1, 2].map((k) => Math.max(ends[0][k], ends[1][k])),
+										draw() {
+											const points = drawLeaf3D(
+												ctx,
+												a,
+												n,
+												(...p) => at(...pose.spot(...p)),
+												pose.turn(towardOn(area.wall)),
+												{ clearPane: true },
+											);
+											drawnFaces.push({ points: leafFace(a, n, at), alu: a, part });
+											if (points) drawnFaces.push({ points, part, handle: true });
+										},
+									};
+								});
+							}),
+					);
+
 				// Walls seen from inside are drawn behind the units, and the others
 				// over them, see-through
 				const marks = []; // numbers, drawn over everything
@@ -6720,19 +7157,15 @@
 						if (over) polygon(ctx, stretch(...extra), OVER_FILL, OVER_COLOR);
 						for (const { a, s0, s1, y0 } of openingsOn(wall)) {
 							// the corner of the left wall is at its right, seen from inside
-							const place = (x, y) =>
-								wall === "back"
-									? project(x0 + s0 + x, y0 + y, 0)
-									: wall === "front"
-										? project(x1 - s0 - x, y0 + y, z0)
-										: project(x0, y0 + y, wall === "left" ? s1 - x : s0 + x);
-							// the front wall is usually seen from outside: what is in it can be
-							// held from there too
-							const outer = !inside && wall === "front";
-							drawAlu(ctx, a, place, {
+							const spot = spotOn({ wall, x0, x1, z0 }, { s0, s1, y0 });
+							const place = (...p) => project(...spot(...p));
+							drawAlu3D(ctx, a, place, towardOn(wall), {
 								wrong: aluProblems(a, boxes).length > 0,
-								seeThrough: !inside && !outer,
-								clearPane: outer,
+								open: isAluOpen(a, boxes),
+								inside,
+								// the front wall is usually seen from outside: what is in it can
+								// be held from there too
+								clicks: inside || wall === "front",
 							});
 							marks.push(() => markAlu(ctx, a, place));
 						}
@@ -6817,6 +7250,7 @@
 				plannedTops(boxes).forEach(({ lo, hi }) =>
 					panels.push({ lo, hi, color: WORKTOPS[getWorktop().material].color, planned: true }),
 				);
+				panels.push(...openLeaves());
 				// [corner indices, outward normal, shadow]
 				const faces = [
 					[[4, 5, 7, 6], [0, 0, 1], 0],
@@ -6881,6 +7315,7 @@
 				const clickable = ({ part, handle }) =>
 					part && handle && !handleShows(handle) && isPartOpen(part.u, part.key) ? part : undefined;
 				sortByDepth(panels, toward).forEach((panel) => {
+					if (panel.draw) return panel.draw();
 					const { lo, hi, color, handle, picture, texture, along, part, planned, unit } = panel;
 					if (panel.poly) {
 						drawPrism(panel, clickable(panel));
@@ -7161,7 +7596,9 @@
 			let spotted = null; // id of the unit that was just clicked, or "A" and the id of a door or window
 			let spotTimer;
 
-			function spotUnit({ id: clicked }, clickY) {
+			let spotAt = null; // where its number is on the drawing
+
+			function spot(id) {
 				const mark = (id) => {
 					spotted = id;
 					document
@@ -7170,9 +7607,48 @@
 					drawCanvas();
 				};
 				clearTimeout(spotTimer);
-				el("listFold").open = true;
-				mark(clicked);
+				mark(id);
 				spotTimer = setTimeout(() => mark(null), SPOT_TIME);
+			}
+
+			// The other way: a click on a card shows its unit on the drawing
+			el("listScroll").addEventListener("click", (e) => {
+				const card = e.target.closest(".unit-item");
+				if (!card || e.target.closest("button") || String(getSelection())) return;
+				const { id } = card.dataset;
+				spot(units.find((u) => String(u.id) === id)?.id ?? id);
+				// those outside of the kitchen are only in 2D
+				const alu = aluItems().find((a) => `A${a.id}` === id);
+				if (!spotAt && alu) showOutside(alu);
+				if (!spotAt) return; // it has no place
+
+				// bring it into the drawing, if it was dragged or zoomed away
+				const EDGE = 40; // px
+				const { width: W, height: H } = viewCanvas;
+				const [x, y] = spotAt;
+				const away = (n, size) => n < EDGE || n > size - EDGE;
+				if (away(x, W) || away(y, H)) {
+					if (mode === "2d") {
+						pan2D += W / 2 - x;
+						up2D += H / 2 - y;
+					} else {
+						panX += W / 2 - x;
+						panY += H / 2 - y;
+					}
+					drawCanvas();
+				}
+				// then on screen, moving the page as little as possible
+				const at = viewCanvas.getBoundingClientRect().top + spotAt[1];
+				const preview = getComputedStyle(el("previewBox"));
+				const first = (preview.position === "sticky" ? parseFloat(preview.top) : 12) + EDGE;
+				const last = window.innerHeight - EDGE;
+				const by = at < first ? at - first : at > last ? at - last : 0;
+				if (by) window.scrollBy({ top: by, behavior: "smooth" });
+			});
+
+			function spotUnit({ id: clicked }, clickY) {
+				el("listFold").open = true;
+				spot(clicked);
 
 				const card = document.querySelector("#listScroll .spotted");
 				if (!card) return;
@@ -7194,6 +7670,7 @@
 
 			// Number of a unit, or of a door or window, as in the list
 			function drawNumber(ctx, text, [x, y]) {
+				spotAt ??= [x, y];
 				ctx.save();
 				ctx.fillStyle = "#1d4ed8";
 				ctx.strokeStyle = "#fff";
@@ -7213,7 +7690,8 @@
 			window.addEventListener("keydown", (e) => e.key === "Escape" && endMove(false));
 
 			// Click: show the unit in the list, and open or close a door or drawer.
-			// Drag: move a unit along its wall, or rotate from anywhere else. Right-drag or Shift-drag: pan. Wheel or pinch: zoom.
+			// Drag: move a unit along its wall, or rotate from anywhere else. Right-drag or Shift-drag: pan.
+			// In 2D, drag to pan. Wheel or pinch: zoom. Double click: whole view again.
 			const viewCanvas = document.getElementById("view");
 			const pointers = new Map();
 			const HANDLE_REACH = { mouse: 8, touch: 16 }; // px around a handle
@@ -7227,6 +7705,14 @@
 
 			// Zoom while keeping the point (mx, my), measured from the center, in place
 			function zoomAt(factor, mx, my) {
+				if (mode === "2d") {
+					const { left, baseY, scale } = shown2D;
+					const [x, y] = [mx + viewCanvas.width / 2, my + viewCanvas.height / 2];
+					zoomPoint = { x, y, cmX: (x - left) / scale, cmY: (baseY - y) / scale };
+					zoom2D = clamp(zoom2D * factor, 0.3, 6);
+					drawCanvas();
+					return;
+				}
 				const next = clamp(zoom * factor, 0.3, 6);
 				const f = next / zoom;
 				panX = mx - (mx - panX) * f;
@@ -7239,8 +7725,8 @@
 				return [x - r.left - r.width / 2, y - r.top - r.height / 2];
 			}
 
-			// Doors and windows on a wall can be moved
-			const slides = (alu) => !!aluWall(alu) && !isEditing();
+			// Doors and windows on a wall can be moved, unless they are locked
+			const slides = (alu) => !!aluWall(alu) && !alu.lock && !isEditing();
 
 			viewCanvas.addEventListener("pointerdown", (e) => {
 				viewCanvas.setPointerCapture(e.pointerId);
@@ -7290,8 +7776,9 @@
 				const dx = now.x - prev.x,
 					dy = now.y - prev.y;
 
-				if (mode === "2d") {
-						pan2D += dx;
+				if (mode === "2d" && pointers.size === 1) {
+					pan2D += dx;
+					up2D += dy;
 				} else if (pointers.size === 1) {
 					if (e.shiftKey || e.buttons & 6) {
 						panX += dx;
@@ -7309,8 +7796,13 @@
 							after / before,
 							...fromCenter((now.x + other.x) / 2, (now.y + other.y) / 2),
 						);
-					panX += dx / 2;
-					panY += dy / 2;
+					if (mode === "2d") {
+						pan2D += dx / 2;
+						up2D += dy / 2;
+					} else {
+						panX += dx / 2;
+						panY += dy / 2;
+					}
 				}
 				pointers.set(e.pointerId, now);
 				drawCanvas();
@@ -7336,7 +7828,6 @@
 			viewCanvas.addEventListener(
 				"wheel",
 				(e) => {
-					if (mode !== "3d") return;
 					e.preventDefault();
 					zoomAt(
 						Math.exp(-e.deltaY * 0.0015),
@@ -7346,6 +7837,11 @@
 				},
 				{ passive: false },
 			);
+
+			// Two fingers on the drawing zoom it, and do not scroll the page
+			viewCanvas.addEventListener("touchstart", (e) => e.touches.length > 1 && e.preventDefault(), {
+				passive: false,
+			});
 
 			viewCanvas.addEventListener("contextmenu", (e) => {
 				if (mode === "3d") e.preventDefault();

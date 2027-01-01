@@ -43,7 +43,7 @@ Some of them, such as a fridge, an oven or a TV, can stand on a small MDF holder
 
 ### Add the aluminium doors and windows
 
-Choose a door or a window, its bar, its size, and the wall it goes on. Any of the four walls will do, even one without cabinets. If you use the front wall, you can type how far it is from the back wall. The side walls then go on to it, so a window can be past the cabinets. It is drawn in that wall, in 2D and 3D. Type how far it is from the corner and from the floor, or leave the place empty and the app finds one. You can then drag it along the wall.
+Choose a door or a window, its bar, its size, and the wall it goes on. Any of the four walls will do, even one without cabinets. If you use the front wall, you can type how far it is from the back wall. The side walls then go on to it, so a window can be past the cabinets. It is drawn in that wall, in 2D and 3D. In 3D it is built from the real shape of its bars, with the glass in the groove, the handles and the hinges. Choose whether it opens into the kitchen or outwards, then click its handle to open or close it. If a cabinet is in the way, it stays closed and the app says which one. Type how far it is from the corner and from the floor, or leave the place empty and the app finds one. You can then drag it along the wall, and lock it from the list once it is in the right place.
 
 The units make room for it: cabinets and the worktop stop at a door, and wall cabinets leave a window free. If there isn't enough room, the app shows it in red.
 
@@ -51,7 +51,7 @@ Doors and windows for other rooms stay outside of the kitchen. They are drawn ne
 
 ### Look at it before you cut it
 
-Drag a unit along its wall, in 2D or 3D, to swap it with the ones next to it. It snaps into place when you let go, and corner cabinets stay put. A unit that is alone on a wall goes wherever you drag it, once you have typed the length of that wall. Click a unit to see which one it is: its card in the list and its number light up for three seconds. To open or close a door or a drawer in 3D, click its handle.
+Drag a unit along its wall, in 2D or 3D, to swap it with the ones next to it. It snaps into place when you let go, and corner cabinets stay put. A unit that is alone on a wall goes wherever you drag it, once you have typed the length of that wall. Click a unit to see which one it is: its card in the list and its number light up for three seconds. It works the other way too: click a card to see its unit on the drawing. Zoom with the mouse wheel or two fingers, in 2D and 3D, and double-click to see everything again. To open or close a door or a drawer in 3D, click its handle.
 
 Turn the kitchen around in 3D, zoom in, and open the doors and drawers. If two of them would hit each other in a corner, the app tells you which ones.
 
