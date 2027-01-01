@@ -22,7 +22,7 @@
 			}
 			@media (min-width: 901px) {
 				:root {
-					--view-height: clamp(360px, 100vh - 190px, 900px);
+					--view-height: max(360px, 100vh - 112px); /* without the header and the space around it */
 				}
 			}
 			* {
@@ -88,22 +88,76 @@
 				background: #334155;
 			}
 			main {
-				max-width: 1600px;
+				max-width: 2400px;
 				margin: 18px auto;
 				padding: 0 14px;
 				display: grid;
-				grid-template-columns: 380px minmax(0, 1fr);
-				gap: 16px;
+				grid-template:
+					"tabs preview" auto
+					"side preview" 1fr
+					"results results" auto / 380px minmax(0, 1fr);
+				gap: 12px 16px;
+			}
+			#viewTabs {
+				grid-area: tabs;
+				margin: 0;
+			}
+			#side {
+				grid-area: side;
+			}
+			/* stays on screen while the side is scrolled, and stops before the lists */
+			#previewArea {
+				grid-area: preview;
+				min-width: 0;
+			}
+			#previewBox {
+				position: sticky;
+			}
+			#results {
+				grid-area: results;
 			}
 			@media (max-width: 900px) {
 				main {
-					grid-template-columns: 1fr;
+					grid-template: "side" "tabs" "preview" "results" / minmax(0, 1fr);
+				}
+				#previewBox {
+					position: static; /* it would cover the form */
+				}
+			}
+			/* the header stays, and the preview fills the screen under it with the same
+			   space above and below */
+			@media screen and (min-width: 901px) {
+				header {
+					position: sticky;
+					top: 0;
+					z-index: 10;
+					height: 60px;
+					padding-block: 0;
+				}
+				main {
+					margin-top: 12px;
+				}
+				#previewBox,
+				#viewer {
+					display: flex;
+					flex-direction: column;
+				}
+				#previewBox {
+					top: 72px;
+					height: max(388px, 100vh - 84px);
+				}
+				#viewer,
+				#view,
+				#aluView {
+					flex: 1 1 0;
+					min-height: 0;
 				}
 			}
 			button.danger {
 				background: #dc2626;
 			}
-			#printHead {
+			#printHead,
+			.print-only {
 				display: none;
 			}
 			.box {
@@ -155,6 +209,14 @@
 			.tabs button.active {
 				background: var(--bg);
 				color: #fff;
+			}
+			/* cabinets first, then the other two side by side */
+			#formBox .tabs {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+			}
+			#typesMdf {
+				grid-column: 1 / -1;
 			}
 			canvas {
 				width: 100%;
@@ -267,7 +329,6 @@
 				display: grid;
 				grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
 				gap: 10px;
-				margin-top: 12px;
 			}
 			#boardStats {
 				display: contents;
@@ -400,7 +461,7 @@
 				color: var(--muted);
 			}
 			#heightBox {
-				margin-bottom: 12px;
+				margin: 4px 0 6px;
 			}
 			main > section {
 				min-width: 0; /* wide drawings scroll inside */
@@ -412,12 +473,14 @@
 				gap: 16px;
 				height: var(--view-height); /* same as the kitchen preview */
 				padding: 16px;
-				overflow-y: auto;
+				overflow: hidden;
 				border: 1px solid var(--border);
 				border-radius: 10px;
 				background: #f8fafc;
 			}
+			/* more than fits */
 			#aluView.pan {
+				overflow-y: auto;
 				cursor: grab;
 				user-select: none;
 			}
@@ -427,7 +490,9 @@
 			#aluView .placeholder {
 				display: grid;
 				place-content: center;
-				min-height: calc(var(--view-height) - 34px); /* fills the box */
+			}
+			#aluView:has(.placeholder) {
+				align-content: stretch; /* it fills the box */
 			}
 			#aluView figure,
 			#barLayouts figure {
@@ -460,9 +525,16 @@
 				width: 100%;
 				min-width: 620px;
 			}
-			#clientBox {
-				margin-bottom: 10px;
-				border-bottom: 3px solid #0f172a;
+			/* one box per section */
+			#side,
+			#results {
+				display: flex;
+				flex-direction: column;
+				gap: 12px;
+				min-width: 0;
+			}
+			.box:has(> .fold) {
+				padding-block: 8px;
 			}
 			#clientBox button {
 				padding: 8px 4px;
@@ -470,11 +542,6 @@
 			}
 			#clientSum {
 				overflow-wrap: anywhere;
-			}
-			#worktopBox {
-				margin-bottom: 16px;
-				padding-bottom: 6px;
-				border-bottom: 3px solid #0f172a;
 			}
 			.fold > summary {
 				display: grid;
@@ -484,6 +551,8 @@
 				padding: 8px 0;
 				cursor: pointer;
 				list-style: none;
+				-webkit-user-select: none; /* quick clicks would select the title */
+				user-select: none;
 			}
 			.fold > summary::-webkit-details-marker {
 				display: none;
@@ -517,12 +586,6 @@
 			}
 			.fold[open] > summary div {
 				display: none; /* the fields say it */
-			}
-			#listBox,
-			#settingsBox {
-				margin-top: 16px;
-				padding-top: 2px;
-				border-top: 3px solid #0f172a;
 			}
 			.choices {
 				display: grid;
@@ -580,7 +643,10 @@
 					display: none !important;
 				}
 				main {
-					grid-template-columns: 1fr;
+					display: block;
+				}
+				#previewBox {
+					position: static;
 				}
 				body {
 					background: #fff;
@@ -593,8 +659,21 @@
 					padding: 0;
 					box-shadow: none;
 				}
-				h3 {
+				h3,
+				summary {
 					break-after: avoid;
+				}
+				#results {
+					display: block;
+				}
+				#results > .box {
+					padding-block: 0;
+				}
+				#results > .box {
+					margin-top: 16px;
+				}
+				.fold > summary::after {
+					display: none;
 				}
 				tr,
 				#costTable {
@@ -617,10 +696,31 @@
 					direction: ltr;
 					color: var(--text);
 				}
-				canvas {
-					height: 340px;
+				.print-only {
+					display: block;
+				}
+				#viewer {
+					display: none; /* both views are printed instead */
+				}
+				#printKitchen figure {
+					margin: 0;
+					break-inside: avoid;
+				}
+				#printKitchen canvas {
+					height: auto;
+				}
+				#previewBox h3.print-only,
+				#printKitchen h3 {
+					margin: 12px 0 8px;
+				}
+				/* a line to write the name by hand */
+				#printName:empty {
+					display: inline-block;
+					width: 220px;
+					border-bottom: 2px dotted var(--text);
 				}
 				#aluView {
+					break-inside: avoid;
 					height: auto;
 					overflow: visible;
 				}
@@ -655,8 +755,16 @@
 				</div>
 			</div>
 
-			<section class="box no-print">
-				<div id="clientBox">
+			<div id="viewTabs" class="tabs box no-print">
+				<button id="tab2d" class="active" onclick="setMode('2d')">
+					معاينة 2D
+				</button>
+				<button id="tab3d" onclick="setMode('3d')">معاينة 3D</button>
+				<button id="tabAlu" onclick="setMode('alu')"></button>
+			</div>
+
+			<section id="side" class="no-print">
+				<div id="clientBox" class="box">
 					<details id="clientFold" class="fold">
 					<summary>
 						<h3 id="clientTitle"></h3>
@@ -676,7 +784,7 @@
 					</div>
 					</details>
 				</div>
-				<div id="worktopBox">
+				<div id="worktopBox" class="box">
 					<details id="shapeFold" class="fold">
 					<summary>
 						<h3 id="shapeTitle">سطح العمل</h3>
@@ -730,6 +838,12 @@
 						<div id="heightHint" class="unit-hint"></div>
 					</div>
 				</div>
+				<div id="formBox" class="box">
+				<details id="formFold" class="fold" open>
+				<summary>
+					<h3 id="formHead"></h3>
+					<div id="formSum"></div>
+				</summary>
 				<div class="tabs">
 					<button id="typesMdf" onclick="chooseForm('mdf')"></button>
 					<button id="typesAppliance" onclick="chooseForm('appliance')"></button>
@@ -909,7 +1023,10 @@
 				<p id="formError" class="error" role="alert"></p>
 				</div>
 
-				<div id="listBox">
+				</details>
+				</div>
+
+				<div id="listBox" class="box">
 				<details id="listFold" class="fold">
 				<summary>
 					<h3 id="listTitle"></h3>
@@ -923,7 +1040,7 @@
 				</details>
 				</div>
 
-				<div id="settingsBox">
+				<div id="settingsBox" class="box">
 				<details id="priceFold" class="fold">
 				<summary>
 					<h3 id="setTitle">المواد والأسعار</h3>
@@ -1045,14 +1162,19 @@
 				</div>
 			</section>
 
-			<section class="box">
-				<div class="tabs no-print">
-					<button id="tab2d" class="active" onclick="setMode('2d')">
-						معاينة 2D
-					</button>
-					<button id="tab3d" onclick="setMode('3d')">معاينة 3D</button>
-					<button id="tabAlu" onclick="setMode('alu')"></button>
+			<section id="previewArea">
+				<div id="previewBox" class="box">
+				<div id="printKitchen" class="print-only">
+					<figure>
+						<h3 id="printTitle2d"></h3>
+						<canvas id="print2d"></canvas>
+					</figure>
+					<figure>
+						<h3 id="printTitle3d"></h3>
+						<canvas id="print3d"></canvas>
+					</figure>
 				</div>
+				<h3 id="printAlu" class="print-only"></h3>
 				<div id="aluView" hidden></div>
 				<div id="viewer" class="viewer">
 					<canvas id="view" width="900" height="360"></canvas>
@@ -1063,7 +1185,11 @@
 					</div>
 					<p id="viewNote" class="no-print unit-hint" hidden></p>
 				</div>
+				</div>
+			</section>
 
+			<section id="results">
+				<div id="totals" class="box">
 				<div class="stats">
 					<div class="stat">
 						<span id="stArea">المساحة التقريبية</span
@@ -1079,8 +1205,14 @@
 						><strong id="costVal"></strong>
 					</div>
 				</div>
+				</div>
 
-				<h3 style="margin-top: 16px" id="cutTitle">قائمة التقطيع</h3>
+				<div id="cutBox" class="box">
+				<details id="cutFold" class="fold result" open>
+				<summary>
+					<h3 id="cutTitle"></h3>
+					<div id="cutSum"></div>
+				</summary>
 				<p id="noCut" class="placeholder" hidden></p>
 				<table id="cutTable">
 					<thead>
@@ -1093,17 +1225,36 @@
 					</thead>
 					<tbody id="cutBody"></tbody>
 				</table>
+				</details>
 				<p id="oversize" class="error" role="alert"></p>
-
-				<h3 id="layoutTitle">مخطط تقطيع الألواح (280×207 سم)</h3>
-				<div id="layouts"></div>
-
-				<div id="barBox" hidden>
-					<h3 id="barTitle"></h3>
-					<div id="barLayouts"></div>
 				</div>
 
-				<h3 id="costTitle">تفاصيل التكلفة</h3>
+				<div id="layoutBox" class="box">
+				<details id="layoutFold" class="fold result" open>
+				<summary>
+					<h3 id="layoutTitle"></h3>
+					<div id="layoutSum"></div>
+				</summary>
+				<div id="layouts"></div>
+				</details>
+				</div>
+
+				<div id="barBox" class="box" hidden>
+				<details id="barFold" class="fold result" open>
+				<summary>
+					<h3 id="barTitle"></h3>
+					<div id="barSum"></div>
+				</summary>
+				<div id="barLayouts"></div>
+				</details>
+				</div>
+
+				<div id="costBox" class="box">
+				<details id="costFold" class="fold result" open>
+				<summary>
+					<h3 id="costTitle"></h3>
+					<div id="costSum"></div>
+				</summary>
 				<table id="costTable">
 					<thead>
 						<tr>
@@ -1115,6 +1266,8 @@
 					</thead>
 					<tbody id="costBody"></tbody>
 				</table>
+				</details>
+				</div>
 			</section>
 		</main>
 
@@ -1130,6 +1283,7 @@
 			let kitchenMode = mode; // last of 2D and 3D
 			let doorsOpen = savedView.doorsOpen === true;
 			let sizesShown = savedView.sizesShown !== false; // measurements on the drawing
+			const folds = [...document.querySelectorAll(".fold")]; // sections that open and close
 			let rotY = 0.45,
 				rotX = 0.35,
 				zoom = 1,
@@ -1452,6 +1606,8 @@
 					lblType: "النوع",
 					topTitle: "سطح العمل",
 					boardName: "لوح MDF",
+					formAdd: "إضافة عنصر",
+					formEdit: "تعديل عنصر",
 					listTitle: "العناصر المضافة",
 					listMdf: "وحدات MDF:",
 					listAppliances: "أجهزة:",
@@ -1631,6 +1787,9 @@
 					stArea: "المساحة التقريبية",
 					stSheets: "ألواح MDF",
 					stCost: "التكلفة التقديرية",
+					sumPieces: "عدد القطع:",
+					sumSheets: "عدد الألواح:",
+					sumBars: "عدد القضبان:",
 					cutTitle: "قائمة التقطيع",
 					thUnit: "الوحدة",
 					thPart: "القطعة",
@@ -1748,6 +1907,8 @@
 					lblType: "Type",
 					topTitle: "Plan de travail",
 					boardName: "Panneau MDF",
+					formAdd: "Ajouter un élément",
+					formEdit: "Modifier un élément",
 					listTitle: "Éléments ajoutés",
 					listMdf: "Caissons MDF :",
 					listAppliances: "Appareils :",
@@ -1927,6 +2088,9 @@
 					stArea: "Surface estimée",
 					stSheets: "Panneaux MDF",
 					stCost: "Coût estimé",
+					sumPieces: "Pièces :",
+					sumSheets: "Panneaux :",
+					sumBars: "Barres :",
 					cutTitle: "Fiche de débit",
 					thUnit: "Caisson",
 					thPart: "Pièce",
@@ -2270,7 +2434,8 @@
 			// Units keep their wall: the walls that are still empty are outlined in
 			// the preview
 			function pickShape(shape) {
-				currentClient().worktop = { ...getWorktop(), shape };
+				const { at, shape: old } = getWorktop();
+				currentClient().worktop = { ...getWorktop(), shape, at: shape === old ? at : undefined };
 				beforeHeights = null;
 				resetView();
 				saveAndRender();
@@ -2280,6 +2445,12 @@
 			}
 
 			// Adds what is in the form to an empty wall
+			// The form is a section too: open it before going there
+			function showForm(id) {
+				el("formFold").open = true;
+				el(id).scrollIntoView({ behavior: "smooth", block: "center" });
+			}
+
 			function addToWall(wall) {
 				const type = { type: el("type").value };
 				if (isFree(type) || isOnTop(type)) {
@@ -2290,7 +2461,7 @@
 				const count = units.length;
 				addUnit();
 				if (units.length === count)
-					el("formError").scrollIntoView({ behavior: "smooth", block: "center" });
+					showForm("formError");
 			}
 
 			// How much the units are longer than their wall, in cm
@@ -2796,7 +2967,6 @@
 					el("clientName").value = client.name;
 				el("clientName").placeholder = t.namePlaceholder;
 
-				el("printClient").hidden = !name;
 				el("printName").textContent = name;
 				const now = new Date();
 				const two = (n) => String(n).padStart(2, "0");
@@ -2836,7 +3006,7 @@
 					clients.list.push(client);
 				}
 				openClient(client.id);
-				el("clientFold").open = el("shapeFold").open = true;
+				el("clientFold").open = el("shapeFold").open = el("formFold").open = true;
 				el("clientName").focus();
 			}
 
@@ -2853,15 +3023,49 @@
 
 			// Empty walls are not printed
 			let printing = false;
+			let foldedForPrint = [];
 			window.addEventListener("beforeprint", () => {
+				if (printing) return;
 				printing = true;
+				// the lists are printed in full
+				foldedForPrint = folds.filter((fold) => fold.matches(".result") && !fold.open);
+				foldedForPrint.forEach((fold) => (fold.open = true));
 				showClient();
 				drawCanvas();
+				drawPrinted();
 			});
 			window.addEventListener("afterprint", () => {
 				printing = false;
+				foldedForPrint.forEach((fold) => (fold.open = false));
 				drawCanvas();
 			});
+
+			// The whole kitchen in 2D and in 3D, from the angle chosen on the screen
+			function drawPrinted() {
+				const t = i18n[lang];
+				el("printAlu").textContent = t.tabAlu;
+				el("printAlu").hidden = el("aluView").hidden;
+				const boxes = layoutUnits();
+				el("printKitchen").hidden = el("viewer").hidden || !(boxes.length || hasRoom());
+				if (el("printKitchen").hidden) return;
+				const kept = [zoom, panX, panY, pan2D, spotted];
+				[zoom, panX, panY, pan2D, spotted] = [1, 0, 0, 0, null];
+				for (const [view, draw] of [["2d", draw2D], ["3d", draw3D]]) {
+					el(`printTitle${view}`).textContent = t[`tab${view}`];
+					const c = el(`print${view}`);
+					const [W, H] = [720, 330];
+					const sharp = 3; // dots per px on paper
+					c.width = W * sharp;
+					c.height = H * sharp;
+					const ctx = c.getContext("2d");
+					ctx.scale(sharp, sharp);
+					draw(ctx, W, H, boxes, []);
+				}
+				[zoom, panX, panY, pan2D, spotted] = kept;
+			}
+
+			// Sections stay open or closed after a reload
+			folds.forEach((fold) => fold.addEventListener("toggle", () => printing || saveView()));
 
 			function fillSelect(select, options) {
 				const previous = select.value;
@@ -3019,12 +3223,20 @@
 			}
 
 			function saveView() {
-				localStorage.setItem(VIEW_KEY, JSON.stringify({ mode: kitchenMode, doorsOpen, sizesShown }));
+				localStorage.setItem(VIEW_KEY, JSON.stringify({ mode: kitchenMode, doorsOpen, sizesShown, folds: Object.fromEntries(folds.map((fold) => [fold.id, fold.open])) }));
+			}
+
+			// The form follows the preview: aluminium with aluminium, and the last
+			// cabinet or appliance with the kitchen. An edit keeps its own form.
+			function matchForm() {
+				if (isEditing() || aluOpen === (mode === "alu")) return;
+				chooseForm(aluOpen ? (formType in APPLIANCES ? "appliance" : "mdf") : "alu");
 			}
 
 			function setMode(m) {
 				mode = m;
 				if (m !== "alu") kitchenMode = m;
+				matchForm();
 				saveView();
 				document.getElementById("tab2d").classList.toggle("active", m === "2d");
 				document.getElementById("tab3d").classList.toggle("active", m === "3d");
@@ -3143,6 +3355,8 @@
 						? t.addApplianceBtn
 						: t.addBtn;
 				el("cancelBtn").hidden = !editing;
+				el("formHead").textContent = isEditing() ? t.formEdit : t.formAdd;
+				el("formSum").textContent = el(aluOpen ? "aluFormTitle" : "addTitle").textContent;
 				// Finish or cancel the edit before changing client
 				for (const id of ["client", "newClientBtn", "delClientBtn"])
 					el(id).disabled = isEditing();
@@ -3150,6 +3364,7 @@
 
 			function startEdit(id) {
 				const u = units.find((unit) => unit.id === id);
+				if (aluOpen) chooseForm(isAppliance(u) ? "appliance" : "mdf");
 				editingId = id;
 				fillTypes(u.type);
 				changeType(); // remembers the cabinet size typed so far
@@ -3161,7 +3376,7 @@
 					if (u.qty) el("qty").value = u.qty;
 					if (hostOf(u)) el("host").value = u.on;
 					render();
-					el("addTitle").scrollIntoView({ behavior: "smooth", block: "center" });
+					showForm("addTitle");
 					return;
 				}
 				for (const k of ["w", "h", "d", "doors", "drawers", "shelves", "dividers", "back", "color"])
@@ -3175,13 +3390,14 @@
 				showError();
 				updateForm();
 				render();
-				el("addTitle").scrollIntoView({ behavior: "smooth", block: "center" });
+				showForm("addTitle");
 			}
 
 			function stopEdit() {
 				editingId = null;
 				showError();
 				updateForm();
+				matchForm();
 				render();
 			}
 
@@ -3329,6 +3545,11 @@
 			function saveAndRender() {
 				flipped.clear();
 				currentClient().units = units;
+				const { at } = getWorktop();
+				for (const wall in at)
+					for (const level in at[wall])
+						if (!units.some((u) => u.type !== "corner" && !isFree(u) && !isOnTop(u) && wallOf(u) === wall && levelOf(u) === level))
+							delete at[wall][level];
 				saveClients();
 				render();
 			}
@@ -3858,13 +4079,14 @@
 				for (const [k, field] of Object.entries(ALU_CHOICES)) el(field).value = a[k];
 				showAluError();
 				chooseForm("alu");
-				el("aluFormTitle").scrollIntoView({ behavior: "smooth", block: "center" });
+				showForm("aluFormTitle");
 			}
 
 			function stopAluEdit() {
 				editingAlu = null;
 				showAluError();
 				updateForm();
+				matchForm();
 				render();
 			}
 
@@ -4331,6 +4553,8 @@
 					triangles.reduce((sum, { leg }) => sum + leg, 0);
 				el("cutBody").innerHTML = rows.join("");
 				el("cutTable").hidden = !rows.length;
+				const pieces = [...el("cutBody").rows].reduce((sum, row) => sum + +row.cells[3].textContent, 0);
+				el("cutSum").textContent = `${t.sumPieces} ${ltr(pieces)}`;
 				el("noCut").hidden = rows.length > 0;
 
 				let mainSheets = 0;
@@ -4359,7 +4583,7 @@
 				});
 				el("layouts").innerHTML =
 					layouts.join("") || `<p class="placeholder">${t.noLayout}</p>`;
-				el("layouts").hidden = el("layoutTitle").hidden = !layouts.length && alu.count > 0;
+				el("layoutBox").hidden = !layouts.length && alu.count > 0;
 				el("oversize").textContent = [
 					oversize.length &&
 						`${t.errOversize} ${oversize.map((p) => ltr(`#${p.unit} (${p.a}×${p.b})`)).join(", ")}`,
@@ -4368,7 +4592,9 @@
 				]
 					.filter(Boolean)
 					.join(" - ");
+				el("layoutSum").textContent = `${t.sumSheets} ${ltr(layouts.length)}`;
 				el("barBox").hidden = !alu.bars.length;
+				el("barSum").textContent = `${t.sumBars} ${ltr(alu.bars.reduce((sum, group) => sum + group.bars.length, 0))}`;
 				el("barLayouts").innerHTML = alu.bars.map((group) => barFigure(group, s)).join("");
 
 				const edgeM = Math.ceil(edgeCm / 100);
@@ -4429,7 +4655,7 @@
 					el(`lbl_${id}`).textContent = `${label} ${mmName(mm)} (${t.currency})`;
 					el(id).parentElement.hidden = !boards.has(+mm);
 				});
-				el("costVal").textContent = money(total);
+				el("costVal").textContent = el("costSum").textContent = money(total);
 
 				drawCanvas();
 			}
@@ -4730,6 +4956,13 @@
 					const last = room - hungCorner(fromRight, rows.right);
 					if (move >= 0 && back.hungEnd + move - shift <= last) back = layoutBack(shift, move);
 				}
+				const slides = {};
+				slides.back = slideRows("back", back.places, {
+					floor: [floorCorner(rows.back, rows.left, "left"), room - floorCorner(fromRight, rows.right, "right")],
+					hung: [hungCorner(rows.back, rows.left), room - hungCorner(fromRight, rows.right)],
+				});
+				const { moved } = slides.back;
+				back = { ...back, places: slides.back.places, floorEnd: back.floorEnd + (moved.floor ?? 0) };
 				// Free places [start, length] along each wall
 				const standing = back.places.filter((p) => !isHung(p.u));
 				const backRow = standing.length ? standing : back.places;
@@ -4737,7 +4970,7 @@
 				const backEnd = Math.max(...backRow.map((p) => p.s0 + p.u.w));
 				const spare = {
 					back: rows.back.length
-						? [[backStart - shift, shift], [backEnd, left - shift]]
+						? (slides.back.spare ?? [[backStart - shift, shift], [backEnd, left - shift]])
 						: [[inCorner.left ? inCorner.left.w : 0, left]],
 				};
 				const all = [];
@@ -4764,7 +4997,7 @@
 				});
 				const openRight = deepest(floor(rows.right)) + reach(floor(rows.right));
 				const openLeft = deepest(floor(rows.left)) + reach(floor(rows.left));
-				const farLeft = shift > 0 && backStart > Math.max(MAX_CORNER, openLeft);
+				const farLeft = (shift > 0 || moved.floor > 0) && backStart > Math.max(MAX_CORNER, openLeft);
 				const farRight = room - back.floorEnd > Math.max(MAX_CORNER, openRight);
 				// what each side wall meets, up to a cabinet in the opposite corner
 				const others = [
@@ -4792,19 +5025,95 @@
 						const turned = layoutWall([...list].reverse(), 0, 0).places.map((p) => ({
 							...p,
 							s0: round1(size - p.s0 - p.u.w),
+							middle: size - p.middle,
 						}));
 						const fits = turned.every((p) => p.s0 >= (isHung(p.u) ? hungStart : start) - 0.05);
-						row = { places: fits ? turned : row.places.map((p) => ({ ...p, s0: p.s0 + free })) };
+						row = { places: fits ? turned : row.places.map((p) => ({ ...p, s0: p.s0 + free, middle: p.middle + free })) };
 						const onFloor = row.places.filter((p) => !isHung(p.u));
 						const first = Math.min(...(onFloor.length ? onFloor : row.places).map((p) => p.s0));
 						spare[wall] = [[first - free, free]];
 					}
-					collect(wall, row);
+					slides[wall] = slideRows(wall, row.places, { floor: [start, size], hung: [hungStart, size] });
+					spare[wall] = slides[wall].spare ?? spare[wall];
+					collect(wall, slides[wall]);
 				}
 				all.push(...placeOnTop(all), ...placeFree(all, room));
 				all.needs = needs;
 				all.spare = spare;
+				all.slides = slides;
 				return all;
+			}
+
+			// Hoods follow the cooker of their wall
+			const cooks = (u) => u.type === "cooker" || carriedBy(u)?.type === "stove";
+			const levelOf = (u) => (isHung(u) ? "hung" : "floor");
+
+			// Moves the units of a wall to where they were dragged: getWorktop().at has
+			// the start (or the end) of those on the floor and of those above, which
+			// slide on their own. "ends" says how far each level may go. Without
+			// a length the wall follows its units, and there is nowhere to go.
+			function slideRows(wall, places, ends) {
+				const moved = {};
+				const range = {};
+				const result = { places, moved, range };
+				if (!wallSize(wall)) return result;
+				const follows = (p) => p.u.type === "hood" && places.some((q) => cooks(q.u));
+				const hoods = places.filter(follows);
+				const rows = {};
+				for (const level of ["floor", "hung"]) {
+					const row = places.filter((p) => levelOf(p.u) === level && !follows(p));
+					if (!row.length) continue;
+					const start = Math.min(...row.map((p) => p.s0));
+					const end = Math.max(...row.map((p) => p.s0 + p.u.w));
+					const [from, to] = ends[level];
+					rows[level] = { row, start, end };
+					if (to - end < -0.05 || from - start > 0.05) continue; // too long for the wall
+					range[level] = [from, to];
+					const at = getWorktop().at?.[wall]?.[level];
+					Object.assign(rows[level], {
+						low: Math.min(0, from - start),
+						high: Math.max(0, to - end),
+						want: at ? at.pos - (at.end ? end : start) : 0,
+					});
+				}
+				const shifted = ({ row }, by) => row.map((p) => ({ ...p, s0: round1(p.s0 + by) }));
+				const { material, thick } = getWorktop();
+				const slab = material === "none" ? 0 : thick;
+				const topOf = ({ u, y0 }) => (u.type === "column" ? Infinity : y0 + u.h + (isCounter(u) ? slab : 0));
+				const meet = (p, q) => p.s0 < q.s0 + q.u.w - 0.01 && q.s0 < p.s0 + p.u.w - 0.01;
+				// units on the floor hit those above when they are tall; hoods hit both
+				const hits = (p, q) => meet(p, q) && (isHung(p.u) || topOf(p) > q.y0);
+				// nearest to the place wanted first, then right beside what is in the way
+				const tries = ({ row, low = 0, high = 0, want = 0 }, others) =>
+					[want, 0, low, high, ...row.flatMap((p) => others.flatMap((q) => [q.s0 - p.u.w - p.s0, q.s0 + q.u.w - p.s0]))]
+						.map((by) => Math.min(high, Math.max(low, by)))
+						.sort((a, b) => Math.abs(a - want) - Math.abs(b - want));
+				const { floor = { row: [] }, hung = { row: [] } } = rows;
+				for (const by of tries(floor, [...hung.row, ...hoods])) {
+					const below = shifted(floor, by);
+					const [from, to] = ends.hung;
+					const over = hoods.map((p) =>
+						by ? { ...p, s0: round1(Math.max(from, Math.min(to - p.u.w, p.middle + by - p.u.w / 2))) } : p,
+					);
+					const clear = (p, others) => !others.some((q) => hits(q, p));
+					if (by && !over.every((p, i) => p.s0 + p.u.w <= to + 0.05 && clear(p, [...below, ...over.slice(0, i)]))) continue;
+					const up = tries(hung, [...below, ...over]).find((d) =>
+						shifted(hung, d).every((p) => clear(p, [...below, ...over])),
+					);
+					if (up === undefined) continue;
+					result.places = [...below, ...over, ...shifted(hung, up)];
+					moved.floor = by;
+					moved.hung = up;
+					break;
+				}
+				// what is left on both sides
+				const level = floor.row.length ? "floor" : "hung";
+				if (moved[level] && range[level]) {
+					const [from, to] = range[level];
+					const [a, b] = [rows[level].start + moved[level], rows[level].end + moved[level]];
+					result.spare = [[from, Math.max(0, a - from)], [b, Math.max(0, to - b)]];
+				}
+				return result;
 			}
 
 			// Places units along one wall, from "start" for those on the floor and
@@ -4842,6 +5151,7 @@
 						const at = Math.max(hungStart, cooker[0] + (cooker[1] - u.w) / 2);
 						if (blocked.some(([a, b, top]) => top > UPPER_Y && at < b && at + u.w > a)) return;
 						place(u, at, UPPER_Y);
+						places.at(-1).middle = cooker[0] + cooker[1] / 2;
 						blocked.push([at, at + u.w, Infinity]);
 					});
 				blocked.sort((a, b) => a[0] - b[0]);
@@ -4868,10 +5178,11 @@
 				el("viewer").hidden = printing ? alu && !units.length : mode === "alu";
 				el("aluView").hidden = printing ? !alu : mode !== "alu";
 				const view = el("aluView");
-				view.classList.toggle("pan", view.scrollHeight > view.clientHeight);
+				view.classList.toggle("pan", view.scrollHeight > view.clientHeight + 2); // 2: rounding when zoomed
 				if (el("viewer").hidden) return;
 				el("sizesBtn").hidden = ![...wallsOf(), "ceil", "top"].some(wallSize);
 				el("sizesBtn").textContent = i18n[lang][sizesShown ? "hideSizes" : "showSizes"];
+				showViewNote(); // first, it takes room from the drawing
 				const c = el("view");
 				// Match the canvas to its on-screen size to avoid distortion
 				c.width = c.clientWidth;
@@ -4886,7 +5197,6 @@
 				if (boxes.length || empty.length || hasRoom())
 					spots = (kitchenMode === "3d" ? draw3D : draw2D)(ctx, c.width, c.height, boxes, empty);
 				showEmptyWalls(spots);
-				showViewNote();
 			}
 
 			// Light outlines on dark colors
@@ -5109,7 +5419,7 @@
 				const scale = Math.min(
 					3,
 					(H - 2 * margin - titleH - buttonH) / top,
-					Math.max(several ? 0.8 : 1.3, (W - 2 * margin) / right),
+					Math.max(printing ? 0 : several ? 0.8 : 1.3, (W - 2 * margin) / right),
 				);
 				const baseY = Math.min(
 					H - margin,
@@ -5851,8 +6161,9 @@
 							Math.max(...all.map((b) => b[`${k}1`]))) /
 						2,
 				);
-				// Size and middle on screen of the kitchen, from the shape's own angle
-				const [vy, vx] = SHAPES[getWorktop().shape].view;
+				// Size and middle on screen of the kitchen, from the shape's own angle, so
+				// that it keeps its size when turned. On paper it fits as it stands.
+				const [vy, vx] = printing ? [rotY, rotX] : SHAPES[getWorktop().shape].view;
 				const across = [];
 				const upward = [];
 				for (const b of all)
@@ -6139,13 +6450,13 @@
 			const HELD_COLOR = "#1d4ed8";
 			const HELD_FILL = "rgba(37,99,235,0.28)";
 			let pixelsPerCm = {}; // on screen, for 1 cm along each wall from its corner
+			const SNAP = 4; // cm
 			let held = null; // unit being moved: where it is asked to go, and the order before
 
 			// Units that can change places with "u": on the same wall and at the same
 			// level. Corner cabinets stay, and hoods follow their cooker.
 			function rowOf(u) {
 				if (u.type === "corner" || isFree(u) || isOnTop(u)) return [];
-				const cooks = (v) => v.type === "cooker" || carriedBy(v)?.type === "stove";
 				const onWall = units.filter(
 					(v) => v.type !== "corner" && !isFree(v) && !isOnTop(v) && wallOf(v) === wallOf(u),
 				);
@@ -6153,14 +6464,21 @@
 				return fixed(u) ? [] : onWall.filter((v) => isHung(v) === isHung(u) && !fixed(v));
 			}
 
-			// Unit to move at a point of the page, if it has others to pass
+			// Where a unit alone at its level can start along its wall, if there is room
+			function freeRange(u) {
+				if (rowOf(u).length !== 1) return;
+				const [from, to] = layoutUnits().slides[wallOf(u)]?.range[levelOf(u)] ?? [0, 0];
+				return to - from - u.w > 0.5 ? [from, to - u.w] : undefined;
+			}
+
+			// Unit to move at a point of the page, if it has others to pass or free room
 			function movableAt(clientX, clientY) {
 				if (isEditing() || mode === "alu") return;
 				const face = faceAt(clientX, clientY);
 				if (!face || face.worktop) return; // the kitchen turns from there
 				let u = face.unit;
 				if (u && isOnTop(u)) u = hostOf(u);
-				return u && rowOf(u).length > 1 ? u : undefined;
+				return u && (rowOf(u).length > 1 || freeRange(u)) ? u : undefined;
 			}
 
 			function startMove(u, x, y) {
@@ -6168,7 +6486,31 @@
 				const [px, py] = pixelsPerCm[box.wall];
 				// a wall seen from its end would make the unit run away
 				const long = Math.max(px * px + py * py, 0.15);
-				held = { u, x, y, s0: box.s0, want: box.s0, px: px / long, py: py / long, before: units };
+				held = { u, x, y, s0: box.s0, want: box.s0, px: px / long, py: py / long, before: units, at: getWorktop().at };
+			}
+
+			// Saves where a unit alone at its level stands. On the side walls it is the
+			// end that stays when others are added, as they go towards the corner.
+			function putAt(u, s0) {
+				const [wall, level] = [wallOf(u), levelOf(u)];
+				const end = wall === "left" || (wall === "right" && fromEnd(wall));
+				const { at } = getWorktop();
+				const place = { pos: round1(end ? s0 + u.w : s0), end };
+				currentClient().worktop = { ...getWorktop(), at: { ...at, [wall]: { ...at?.[wall], [level]: place } } };
+			}
+
+			// A unit alone goes anywhere on its wall. It snaps to the ends, to the
+			// middle, and to the edges of the units above or below.
+			function slideTo(u, want, [first, last]) {
+				const edges = layoutUnits()
+					.filter((b) => b.wall === wallOf(u) && !b.corner && b.u !== u && !isOnTop(b.u) && levelOf(b.u) !== levelOf(u))
+					.filter((b) => b.u.type !== "hood")
+					.flatMap((b) => [b.s0, b.s1 - u.w, (b.s0 + b.s1 - u.w) / 2]);
+				const near = (s) => Math.abs(s - want);
+				const snap = [first, last, (first + last) / 2, ...edges]
+					.filter((s) => s >= first && s <= last && near(s) <= SNAP)
+					.sort((a, b) => near(a) - near(b))[0];
+				putAt(u, snap ?? clamp(Math.round(want), first, last));
 			}
 
 			// The unit takes the place nearest to where it is asked to go
@@ -6176,6 +6518,11 @@
 				const { u, px, py } = held;
 				held.want = held.s0 + (x - held.x) * px + (y - held.y) * py;
 				const row = rowOf(u);
+				if (row.length === 1) {
+					const range = freeRange(u);
+					if (range) slideTo(u, held.want, range);
+					return;
+				}
 				const others = row.filter((v) => v !== u);
 				const now = units;
 				const ordered = (at) => {
@@ -6195,10 +6542,15 @@
 
 			function endMove(keep) {
 				if (!held) return;
-				const { before } = held;
-				const changed = units.some((u, i) => u !== before[i]);
+				const { u, s0, before, at } = held;
+				const now = layoutUnits().find((b) => b.u === u).s0;
+				const changed = units.some((v, i) => v !== before[i]) || Math.abs(now - s0) > 0.05;
 				held = null;
 				if (!keep) units = before;
+				if (getWorktop().at !== at) {
+					if (keep && changed) putAt(u, now); // where it really is
+					else currentClient().worktop = { ...getWorktop(), at };
+				}
 				if (!keep || !changed) {
 					drawCanvas();
 					return;
@@ -6213,6 +6565,7 @@
 				if (!held) return;
 				const row = rowOf(held.u);
 				const box = boxes.find((b) => b.u === held.u);
+				if (row.length === 1) return box;
 				const inRow = boxes.filter((b) => row.includes(b.u));
 				const first = Math.min(...inRow.map((b) => b.s0));
 				const last = Math.max(...inRow.map((b) => b.s1)) - held.u.w;
@@ -6249,9 +6602,14 @@
 				const { top, bottom } = card.getBoundingClientRect();
 				const EDGE = 60; // px
 				const H = window.innerHeight;
+				// a sticky preview stays on screen anyway
+				const preview = getComputedStyle(el("previewBox"));
+				const sticky = preview.position === "sticky";
+				const first = sticky ? parseFloat(preview.top) : 12; // under the header
+				if (sticky) clickY = top > first ? Infinity : -Infinity;
 				let by = 0;
-				if (bottom + 12 > H) by = Math.min(bottom + 12 - H, top - 12, Math.max(0, clickY - EDGE));
-				else if (top < 12) by = Math.max(top - 12, -Math.max(0, H - clickY - EDGE));
+				if (bottom + 12 > H) by = Math.min(bottom + 12 - H, top - first, Math.max(0, clickY - EDGE));
+				else if (top < first) by = Math.max(top - first, -Math.max(0, H - clickY - EDGE));
 				if (by) window.scrollBy({ top: by, behavior: "smooth" });
 			}
 
@@ -6436,6 +6794,7 @@
 			foldSections();
 			// Stays as it is when another client is chosen, to rename or delete them
 			el("clientFold").open = !currentClient().name.trim() && !units.length && !aluItems().length;
+			folds.forEach((fold) => (fold.open = savedView.folds?.[fold.id] ?? fold.open));
 			resetView();
 			el("doors").addEventListener("input", fillOpenings);
 			el("type").addEventListener("change", changeType);
