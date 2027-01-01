@@ -41,6 +41,14 @@ Fridges, cookers, ovens, stoves, sinks, dishwashers, washing machines, hoods, mi
 
 Some of them, such as a fridge, an oven or a TV, can stand on a small MDF holder. You choose its height and color, and it is counted like the cabinets.
 
+### Add the aluminium doors and windows
+
+Choose a door or a window, its bar, its size, and the wall it goes on. It is drawn in that wall, in 2D and 3D. Type how far it is from the corner and from the floor, or leave the place empty and the app finds one. You can then drag it along the wall.
+
+The units make room for it: cabinets and the worktop stop at a door, and wall cabinets leave a window free. If there isn't enough room, the app shows it in red.
+
+Doors and windows for other rooms stay outside of the kitchen. They are drawn next to it in 2D. All of them are in the cutting list, in a cutting plan for the bars, and in the cost.
+
 ### Look at it before you cut it
 
 Drag a unit along its wall, in 2D or 3D, to swap it with the ones next to it. It snaps into place when you let go, and corner cabinets stay put. A unit that is alone on a wall goes wherever you drag it, once you have typed the length of that wall. Click a unit to see which one it is: its card in the list and its number light up for three seconds. To open or close a door or a drawer in 3D, click its handle.
@@ -71,7 +79,7 @@ The estimate covers boards, edge banding, hinges, slides, handles, legs and the 
 
 ### Keep each client separate
 
-Every client has their own kitchen. When you print or save as PDF, the client's name and the date appear at the top, with a line to write the name by hand if you haven't typed it. The 2D view, the 3D view and the aluminium items are all printed, whichever one is on the screen.
+Every client has their own kitchen. When you print or save as PDF, the client's name and the date appear at the top, with a line to write the name by hand if you haven't typed it. The 2D view, the 3D view and a drawing of each aluminium door or window are all printed, whichever view is on the screen.
 
 ### Work in Arabic or French
 
