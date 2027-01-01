@@ -124,6 +124,9 @@
 					position: static; /* it would cover the form */
 				}
 			}
+			#formBox {
+				scroll-margin-top: 12px;
+			}
 			/* the header stays, and the preview fills the screen under it with the same
 			   space above and below */
 			@media screen and (min-width: 901px) {
@@ -141,6 +144,9 @@
 				#viewer {
 					display: flex;
 					flex-direction: column;
+				}
+				#formBox {
+					scroll-margin-top: 72px; /* level with the preview */
 				}
 				#previewBox {
 					top: 72px;
@@ -783,6 +789,10 @@
 						<div>
 							<label id="lblsizeRight"></label>
 							<input id="sizeRight" aria-labelledby="lblsizeRight" type="number" min="50" max="1500" step="0.1" oninput="changeSize(this, 'right')" />
+						</div>
+						<div hidden>
+							<label id="lblroomDepth"></label>
+							<input id="roomDepth" aria-labelledby="lblroomDepth" type="number" min="100" max="1500" step="0.1" oninput="changeSize(this, 'depth')" />
 						</div>
 						<div>
 							<label id="lblceilHeight"></label>
@@ -1604,6 +1614,7 @@
 					listCheck: "عناصر تحتاج إلى مراجعة:",
 					shapeTitle: "شكل المطبخ وسطح العمل",
 					foldWalls: "الحيطان",
+					foldDepth: "الحائط الأمامي على بعد",
 					foldCeil: "السقف",
 					foldTop: "سطح العمل",
 					comma: "، ",
@@ -1656,10 +1667,9 @@
 					aluFromLeft: "البعد عن اليسار (سم)",
 					aluFromCorner: "البعد عن الزاوية (سم)",
 					lblAluSill: "الارتفاع عن الأرض (سم)",
-					aluAt: { left: "عن الزاوية:", back: "عن اليسار:", right: "عن الزاوية:" },
+					aluAt: { left: "عن الزاوية:", back: "عن اليسار:", right: "عن الزاوية:", front: "عن اليسار:" },
 					aluFromFloor: "عن الأرض:",
 					aluBlocked: "أمامها:",
-					aluWaits: "حائطها غير موجود في هذا الشكل",
 					errAluWall: "لا تدخل في الحائط، طوله:",
 					errAluCeil: "أعلى من السقف:",
 					errAluOver: "تتداخل مع",
@@ -1705,6 +1715,9 @@
 					sizeTitle: "قياسات المطبخ",
 					wallLength: "طول الحائط (سم)",
 					lblceilHeight: "ارتفاع السقف عن الأرض (سم)",
+					lblroomDepth: "المسافة بين الحائط الأوسط والحائط الأمامي (سم)",
+					sizeDepth: "وحدات تتجاوز الحائط الأمامي:",
+					sizeLonger: "أطول من المسافة إلى الحائط الأمامي",
 					sizeCeil: "وحدات تتجاوز السقف:",
 					lbltopHeight: "ارتفاع سطح العمل عن الأرض (سم)",
 					auto: "تلقائي",
@@ -1720,7 +1733,7 @@
 					stripText: "شريط MDF تحت سطح العمل:",
 					removeStrip: "إزالة الشريط",
 					autoCorner: "أضيفت تلقائياً لملء الزاوية",
-					walls: { left: "الحائط الأيسر", back: "الحائط الأوسط", right: "الحائط الأيمن", room: "وسط الغرفة" },
+					walls: { left: "الحائط الأيسر", back: "الحائط الأوسط", right: "الحائط الأيمن", front: "الحائط الأمامي", room: "وسط الغرفة" },
 					lblTopThick: "السُمك (سم)",
 					lblTopOver: "البروز (سم)",
 					lblTopPrice: "السعر (درهم/م)",
@@ -1917,6 +1930,7 @@
 					listCheck: "Éléments à vérifier :",
 					shapeTitle: "Forme de la cuisine et plan de travail",
 					foldWalls: "murs",
+					foldDepth: "mur avant à",
 					foldCeil: "plafond",
 					foldTop: "plan de travail",
 					comma: ", ",
@@ -1969,10 +1983,9 @@
 					aluFromLeft: "Distance de la gauche (cm)",
 					aluFromCorner: "Distance de l'angle (cm)",
 					lblAluSill: "Hauteur du sol (cm)",
-					aluAt: { left: "De l'angle :", back: "De la gauche :", right: "De l'angle :" },
+					aluAt: { left: "De l'angle :", back: "De la gauche :", right: "De l'angle :", front: "De la gauche :" },
 					aluFromFloor: "Du sol :",
 					aluBlocked: "Devant :",
-					aluWaits: "Son mur n'existe pas dans cette forme",
 					errAluWall: "Ne tient pas sur le mur, qui mesure :",
 					errAluCeil: "Plus haut que le plafond :",
 					errAluOver: "Chevauche",
@@ -2018,6 +2031,9 @@
 					sizeTitle: "Dimensions de la cuisine",
 					wallLength: "Longueur du mur (cm)",
 					lblceilHeight: "Hauteur sous plafond (cm)",
+					lblroomDepth: "Distance entre le mur du fond et le mur avant (cm)",
+					sizeDepth: "Éléments qui dépassent le mur avant :",
+					sizeLonger: "plus long que la distance au mur avant",
 					sizeCeil: "Éléments qui dépassent le plafond :",
 					lbltopHeight: "Hauteur du plan de travail (cm)",
 					auto: "Auto",
@@ -2033,7 +2049,7 @@
 					stripText: "Bande MDF sous le plan de travail :",
 					removeStrip: "Retirer la bande",
 					autoCorner: "Ajouté automatiquement pour l'angle",
-					walls: { left: "Mur gauche", back: "Mur du fond", right: "Mur droit", room: "Centre de la pièce" },
+					walls: { left: "Mur gauche", back: "Mur du fond", right: "Mur droit", front: "Mur avant", room: "Centre de la pièce" },
 					lblTopThick: "Épaisseur (cm)",
 					lblTopOver: "Débord (cm)",
 					lblTopPrice: "Prix (MAD/m)",
@@ -2307,8 +2323,8 @@
 			// and the angles from which the shape is best seen in 3D
 			// Lengths of the walls, and heights of the ceiling and the worktop, in cm, when
 			// they are given. The kitchen follows its units otherwise.
-			const SIZE_FIELDS = { left: "sizeLeft", back: "sizeBack", right: "sizeRight", ceil: "ceilHeight", top: "topHeight" };
-			const isWall = (key) => key !== "ceil" && key !== "top";
+			const SIZE_FIELDS = { left: "sizeLeft", back: "sizeBack", right: "sizeRight", depth: "roomDepth", ceil: "ceilHeight", top: "topHeight" };
+			const isWall = (key) => ROOM_WALLS.includes(key);
 			const wallSize = (wall) => getWorktop().sizes?.[wall] || 0;
 			// The walls are drawn as soon as one of their sizes is known, or when they
 			// have a door or a window
@@ -2345,6 +2361,7 @@
 				const walls = wallsOf();
 				if (walls.some(wallSize))
 					line.push(`${t.foldWalls} ${ltr(walls.map((w) => wallSize(w) || "?").join(" / "))} ${t.cm}`);
+				if (roomDepth()) line.push(`${t.foldDepth} ${ltr(roomDepth())} ${t.cm}`);
 				if (wallSize("ceil")) line.push(`${t.foldCeil} ${ltr(wallSize("ceil"))} ${t.cm}`);
 				if (wallSize("top")) line.push(`${t.foldTop} ${ltr(wallSize("top"))} ${t.cm}`);
 				return line.join(t.comma);
@@ -2362,6 +2379,7 @@
 				const lines = [];
 				const cm = (n) => `${ltr(round1(n))} ${t.cm}`;
 				const straight = wallsOf().length === 1;
+				el("roomDepth").parentElement.hidden = !openingsOn("front").length;
 				for (const [key, id] of Object.entries(SIZE_FIELDS)) {
 					const input = el(id);
 					if (input.parentElement.hidden) continue;
@@ -2390,6 +2408,14 @@
 					);
 					const numbers = over.map((u) => ltr(`#${units.indexOf(u) + 1}`)).join(", ");
 					if (over.length) lines.push(["error", `${t.sizeCeil} ${numbers}`]);
+				}
+				const depth = roomDepth();
+				if (depth) {
+					for (const wall of cornersOf())
+						if (wallSize(wall) > depth) lines.push(["error", `${t.walls[wall]} - ${t.sizeLonger}`]);
+					const over = units.filter((u) => boxes.some((b) => b.u === u && b.z1 > depth + 0.05));
+					const numbers = over.map((u) => ltr(`#${units.indexOf(u) + 1}`)).join(", ");
+					if (over.length) lines.push(["error", `${t.sizeDepth} ${numbers}`]);
 				}
 				const show = (list) => list.map(([c, text]) => `<div class="${c}">${text}</div>`).join("");
 				el("sizeInfo").innerHTML = show(lines);
@@ -2461,13 +2487,14 @@
 				if (edited) showPlace(edited);
 			}
 
-			// Adds what is in the form to an empty wall
-			// The form is a section too: open it before going there
+			// The form is a section too: open it before going there, to its title or
+			// to one of its parts
 			function showForm(id) {
 				el("formFold").open = true;
-				el(id).scrollIntoView({ behavior: "smooth", block: "center" });
+				el(id ?? "formBox").scrollIntoView({ behavior: "smooth", block: id ? "center" : "start" });
 			}
 
+			// Adds what is in the form to an empty wall
 			function addToWall(wall) {
 				const type = { type: el("type").value };
 				if (isFree(type) || isOnTop(type)) {
@@ -2489,12 +2516,12 @@
 
 			// Top of what is on the walls
 			const tallest = (boxes) =>
-				Math.max(120, ...boxes.map((b) => b.y1), ...wallsOf().flatMap(openingsOn).map((o) => o.y1));
+				Math.max(120, ...boxes.map((b) => b.y1), ...ROOM_WALLS.flatMap(openingsOn).map((o) => o.y1));
 
 			// Walls as drawn in 3D, once some of their sizes are known: those without
 			// a length follow the units
-			function wallAreas(boxes) {
-				if (!hasRoom()) return [];
+			const wallAreas = (boxes) => (hasRoom() ? shapeAreas(boxes) : []);
+			function shapeAreas(boxes) {
 				const used = (w) => boxes.some((b) => b.wall === w || b.corner === w);
 				const least = EMPTY.depth + EMPTY.gap + EMPTY.length;
 				const room = boxes[0]?.room ?? 0;
@@ -2507,13 +2534,42 @@
 				const y1 = wallSize("ceil") || tallest(boxes) + 15;
 				return wallsOf().map((wall) => {
 					const size = wallSize(wall);
-					const long = Math.max(size, boxes.needs?.[wall] ?? 0, openEnd(wall)) || least;
+					// the part of the units: windows can be past it
+					const open = size && lengthOf(wall) > size ? 0 : openEnd(wall);
+					const long = Math.max(size, boxes.needs?.[wall] ?? 0, open) || least;
 					const place = {
 						back: { x0, x1, z0: 0, z1: 0 },
 						left: { x0, x1: x0, z0: 0, z1: long },
 						right: { x0: x1, x1, z0: 0, z1: long },
 					}[wall];
 					return { wall, size, over: overOf(boxes, wall), y0: 0, y1, ...place };
+				});
+			}
+
+			// The other walls of the room, without units: the front one, and the sides
+			// that the shape does not have. They are only drawn with a door or a window.
+			const FRONT_AWAY = 300; // cm from the back wall, when no side is measured
+			function bareAreas(boxes) {
+				const areas = shapeAreas(boxes);
+				const { x0, x1, y1 } = areas.find((a) => a.wall === "back");
+				const sides = areas.filter((a) => a.wall !== "back");
+				const known = Math.max(0, ...["left", "right"].map(lengthOf));
+				const far = Math.max(
+					FRONT_AWAY,
+					...sides.map((a) => a.z1),
+					...["left", "right"].map(openEnd),
+					...boxes.filter((b) => b.wall === "room").map((b) => b.z1 + 20),
+				);
+				const depth = roomDepth() || known || far;
+				return ROOM_WALLS.filter(isBare).map((wall) => {
+					const size = lengthOf(wall);
+					const long = size || Math.max(wall === "front" ? x1 - x0 : depth, openEnd(wall));
+					const place = {
+						left: { x0, x1: x0, z0: 0, z1: long },
+						right: { x0: x1, x1, z0: 0, z1: long },
+						front: { x0: x1 - long, x1, z0: depth, z1: depth },
+					}[wall];
+					return { wall, size, long, over: 0, y0: 0, y1, ...place };
 				});
 			}
 
@@ -3400,7 +3456,7 @@
 					if (u.qty) el("qty").value = u.qty;
 					if (hostOf(u)) el("host").value = u.on;
 					render();
-					showForm("addTitle");
+					showForm();
 					return;
 				}
 				for (const k of ["w", "h", "d", "doors", "drawers", "shelves", "dividers", "back", "color"])
@@ -3414,7 +3470,7 @@
 				showError();
 				updateForm();
 				render();
-				showForm("addTitle");
+				showForm();
 			}
 
 			function stopEdit() {
@@ -4012,15 +4068,35 @@
 				showAluError(aluError);
 			}
 
-			// Place of a door or window. Those of a wall that the shape does not have
-			// wait outside of the kitchen, like the ones made for other rooms.
-			const aluWall = (a) => (wallsOf().includes(a?.wall) ? a.wall : null);
+			// Place of a door or window: any of the four walls, also those without
+			// units, or null outside of the kitchen.
+			const ROOM_WALLS = ["left", "back", "right", "front"]; // all around
+			const aluWall = (a) => (ROOM_WALLS.includes(a?.wall) ? a.wall : null);
+			const isBare = (wall) => !wallsOf().includes(wall);
+			// Distance between the back and front walls, asked once the front one is drawn
+			const roomDepth = () => (openingsOn("front").length ? wallSize("depth") : 0);
+			// Where the front wall stands, if it is drawn and something is measured
+			const frontAt = () =>
+				openingsOn("front").length ? wallSize("depth") || Math.max(0, ...cornersOf().map(wallSize)) : 0;
+			// Measured length of a wall, for its doors and windows. The sides go on to
+			// the front wall, past the part kept for the units. A wall without units is
+			// as long as the one it faces.
+			const FACING = { left: "right", right: "left", front: "back" };
+			const lengthOf = (wall) => {
+				const side = wall === "left" || wall === "right";
+				if (!isBare(wall)) return Math.max(wallSize(wall), side ? frontAt() : 0);
+				if (side && roomDepth()) return roomDepth();
+				return isBare(FACING[wall]) ? 0 : wallSize(FACING[wall]);
+			};
+			// What a side wall has past the part of the units
+			const pastUnits = (wall, over) =>
+				isBare(wall) || !wallSize(wall) ? 0 : Math.max(0, round1(lengthOf(wall) - wallSize(wall) - over));
 			const aluName = (a) => `A${aluItems().indexOf(a) + 1}`;
 
 			// Where it is on its wall, in cm: s0 and s1 from the corner (from the left
-			// for the back wall), y0 and y1 from the floor
+			// for the back and front walls, seen from inside), y0 and y1 from the floor
 			function aluBox(a) {
-				const size = wallSize(aluWall(a));
+				const size = lengthOf(aluWall(a));
 				const s0 = size ? Math.max(0, Math.min(a.pos, size - a.w)) : a.pos;
 				return { a, s0, s1: s0 + a.w, y0: a.sill, y1: a.sill + a.h };
 			}
@@ -4028,7 +4104,7 @@
 			const outside = () => aluItems().filter((a) => !aluWall(a));
 			// Length that a wall needs for them, with a little more when it is not measured
 			const openEnd = (wall) =>
-				Math.max(0, ...openingsOn(wall).map((o) => o.s1 + (wallSize(wall) ? 0 : 20)));
+				Math.max(0, ...openingsOn(wall).map((o) => o.s1 + (lengthOf(wall) ? 0 : 20)));
 			const sameHeight = (p, q) => p.y0 < q.y1 - 0.05 && q.y0 < p.y1 - 0.05;
 			const overlap = (p, q) => p.s0 < q.s1 - 0.05 && q.s0 < p.s1 - 0.05 && sameHeight(p, q);
 
@@ -4046,11 +4122,20 @@
 			const IN_FRONT = { door: 60, window: 5 }; // cm
 			function unitsAt(a, boxes) {
 				const wall = aluWall(a);
+				const bare = isBare(wall) && bareAreas(boxes).find((w) => w.wall === wall);
 				return boxes.flatMap((b) => {
 					if (b.wall === "room" || isOnTop(b.u)) return [];
-					const away = { back: b.z0, left: b.x0, right: b.room - b.x1 }[wall];
+					const away = {
+						back: b.z0,
+						left: b.x0 - (bare ? bare.x0 : 0),
+						right: (bare ? bare.x1 : b.room) - b.x1,
+						front: bare && bare.z0 - b.z1,
+					}[wall];
 					if (away >= IN_FRONT[a.type] - 0.05) return [];
-					const [s0, s1] = wall === "back" ? [b.x0, b.x1] : [b.z0, b.z1];
+					const [s0, s1] = {
+						back: [b.x0, b.x1],
+						front: [bare.x1 - b.x1, bare.x1 - b.x0],
+					}[wall] ?? [b.z0, b.z1];
 					return [{ b, s0, s1, y0: isHung(b.u) ? b.y0 : 0, y1: b.y1 }];
 				});
 			}
@@ -4059,8 +4144,8 @@
 			function aluProblems(a, boxes) {
 				const t = i18n[lang];
 				const wall = aluWall(a);
-				if (!wall) return a.wall ? [t.aluWaits] : [];
-				const [size, ceil] = [wallSize(wall), wallSize("ceil")];
+				if (!wall) return [];
+				const [size, ceil] = [lengthOf(wall), wallSize("ceil")];
 				const own = aluBox(a);
 				const list = [];
 				if (size && a.w > size) list.push(`${t.errAluWall} ${ltr(size)} ${t.cm}`);
@@ -4079,8 +4164,10 @@
 			function findPlace(a) {
 				const boxes = layoutUnits();
 				const { wall } = a;
-				const known = Math.max(boxes.needs[wall], openEnd(wall), EMPTY.depth + EMPTY.gap + EMPTY.length);
-				const size = wallSize(wall) || known;
+				const known = isBare(wall)
+					? bareAreas(boxes).find((w) => w.wall === wall).long
+					: Math.max(boxes.needs[wall], openEnd(wall), EMPTY.depth + EMPTY.gap + EMPTY.length);
+				const size = lengthOf(wall) || known;
 				const own = { y0: a.sill, y1: a.sill + a.h };
 				const others = openingsOn(wall).filter((o) => o.a.id !== a.id && sameHeight(o, own));
 				const near = unitsAt(a, boxes).filter((p) => sameHeight(p, own));
@@ -4094,7 +4181,7 @@
 					const room = best[1] - a.w;
 					return round1(best[0] + (a.type === "door" ? Math.max(0, room - 10) : room / 2));
 				}
-				return wallSize(wall) ? Math.max(0, size - a.w) : size;
+				return lengthOf(wall) ? Math.max(0, size - a.w) : size;
 			}
 
 			// The wall and the place on it, in the form
@@ -4102,14 +4189,14 @@
 				const t = i18n[lang];
 				const select = el("aluWall");
 				const first = !select.value;
-				fillSelect(select, [...wallsOf().map((w) => [w, t.walls[w]]), ["none", t.aluNoWall]]);
+				fillSelect(select, [...ROOM_WALLS.map((w) => [w, t.walls[w]]), ["none", t.aluNoWall]]);
 				if (first) select.value = "back";
 				const placed = select.value !== "none";
 				el("aluPlace").hidden = !placed;
 				el("aluSillField").hidden = el("aluType").value === "door";
 				el("aluQtyField").hidden = placed; // one by one on a wall
 				el("aluSizes").classList.toggle("two", placed);
-				el("lblAluPos").textContent = select.value === "back" ? t.aluFromLeft : t.aluFromCorner;
+				el("lblAluPos").textContent = ["back", "front"].includes(select.value) ? t.aluFromLeft : t.aluFromCorner;
 				el("aluPos").placeholder = t.aluAuto;
 			}
 
@@ -4206,7 +4293,7 @@
 				}
 				const old = items[index];
 				if (placed) {
-					const [size, ceil] = [wallSize(wall), wallSize("ceil")];
+					const [size, ceil] = [lengthOf(wall), wallSize("ceil")];
 					if (size && (a.pos ?? 0) + a.w > size) {
 						showAluError((t) => `${t.errAluWall} ${ltr(size)} ${t.cm}`);
 						return;
@@ -4233,9 +4320,11 @@
 				showOutside(a);
 			}
 
-			// Those outside of the kitchen are only drawn in 2D, after the walls
+			// Those outside of the kitchen are only drawn in 2D, after the walls. The
+			// front wall is the last one there.
 			function showOutside(a) {
-				if (aluWall(a)) return;
+				const wall = aluWall(a);
+				if (wall && (wall !== "front" || mode !== "2d")) return;
 				pan2D = -Infinity;
 				setMode("2d");
 			}
@@ -4255,7 +4344,7 @@
 				showAluError();
 				chooseForm("alu");
 				render();
-				showForm("aluFormTitle");
+				showForm();
 			}
 
 			function stopAluEdit() {
@@ -4449,8 +4538,8 @@
 				const unit = Math.max(a.w, a.h) / 100;
 				const fill = { glass: "#d5e9f5", mdf: "#c9a77c", panel: color }[a.fill];
 				const shapes = [];
-				const poly = (points, fill, stroke = line, width = 0.35) =>
-					shapes.push({ points, closed: true, fill, stroke, width: width * unit });
+				const poly = (points, fill, stroke = line, width = 0.35, pane = false) =>
+					shapes.push({ points, closed: true, fill, stroke, width: width * unit, pane });
 				for (let n = 0; n < a.leaves; n++) {
 					const x = n * (leaf.w + LEAF_GAP);
 					const out = [[x, 0], [x + leaf.w, 0], [x + leaf.w, a.h], [x, a.h]];
@@ -4460,7 +4549,7 @@
 						[x + leaf.w - face, a.h - face],
 						[x + face, a.h - face],
 					];
-					poly(inn, fill);
+					poly(inn, fill, line, 0.35, true);
 					for (let i = 0; i < 4; i++) {
 						const j = (i + 1) % 4;
 						poly([out[i], out[j], inn[j], inn[i]], color);
@@ -4508,14 +4597,15 @@
 
 			// In the preview. "at" maps cm, from its bottom left corner as seen from
 			// inside the room, to the canvas.
-			function drawAlu(ctx, a, at, { wrong = false, seeThrough = false } = {}) {
+			function drawAlu(ctx, a, at, { wrong = false, seeThrough = false, clearPane = false } = {}) {
 				const corners = [at(0, 0), at(a.w, 0), at(a.w, a.h), at(0, a.h)];
 				const [low, , , up] = corners;
 				const px = Math.hypot(up[0] - low[0], up[1] - low[1]) / a.h; // per cm
 				ctx.save();
 				if (seeThrough) ctx.globalAlpha = 0.25;
 				ctx.lineJoin = "round";
-				for (const { points, closed, fill, stroke, width, dash, cap } of aluShapes(a)) {
+				for (const { points, closed, fill, stroke, width, dash, cap, pane } of aluShapes(a)) {
+					if (clearPane) ctx.globalAlpha = pane ? 0.45 : 1; // the kitchen shows behind
 					const list = points.map(([x, y]) => at(x, a.h - y));
 					ctx.lineWidth = Math.max(0.7, width * px);
 					ctx.lineCap = cap ?? "butt";
@@ -5290,7 +5380,7 @@
 					slides[wall] = slideRows(wall, row.places, { floor: [start, size], hung: [hungStart, size] });
 					spare[wall] = slides[wall].spare ?? spare[wall];
 					let { places } = slides[wall];
-					if (openingsOn(wall).length) {
+					if (!isBare(wall) && openingsOn(wall).length) {
 						const end = size || Infinity;
 						places = settle(wall, places, { floor: [start, end], hung: [hungStart, end] }) ?? packed;
 						spare[wall] = freeOn(wall, places, [start, size]);
@@ -5690,17 +5780,19 @@
 				const margin = 30;
 				const room = boxes[0]?.room ?? (wallSize("back") || EMPTY.length);
 				const isEmpty = (w) => empty.some((e) => e.wall === w);
-				const walls = wallsOf().filter(
+				const bare = bareAreas(boxes);
+				const walls = ROOM_WALLS.filter(
 					(w) =>
-						isEmpty(w) ||
-						boxes.some((b) => b.wall === w || b.corner === w) ||
-						(wallsOf().length > 1 ? wallSize(w) : hasRoom()) ||
-						openingsOn(w).length,
+						openingsOn(w).length ||
+						(!isBare(w) &&
+							(isEmpty(w) ||
+								boxes.some((b) => b.wall === w || b.corner === w) ||
+								(wallsOf().length > 1 ? wallSize(w) : hasRoom()))),
 				);
 				const inRoom = boxes.filter((b) => b.wall === "room");
-				if (inRoom.length) walls.push("room");
 				const others = printing ? [] : outside(); // on paper they have their own place
-				const several = wallsOf().length > 1 || inRoom.length > 0 || others.length > 0;
+				const several = wallsOf().length > 1 || walls.some(isBare) || inRoom.length > 0 || others.length > 0;
+				if (inRoom.length) walls.push("room");
 				const titleH = several ? 24 : 0;
 				const buttonH = el("sizesBtn").hidden || printing ? 0 : 30;
 				const views = {};
@@ -5717,21 +5809,23 @@
 					if (isEmpty(wall)) {
 						// the free place comes after the corner cabinet, if any
 						const start = !cabinet ? 0 : wall === "back" ? cabinet.s1 - cabinet.s0 : cabinet.z1;
-						const len = Math.max(start + EMPTY.length, wallSize(wall), openEnd(wall));
+						const past = pastUnits(wall, 0);
+						const len = Math.max(start + EMPTY.length, lengthOf(wall), openEnd(wall));
 						const first = wall === "left" || (wall === "back" && cabinet?.corner === "right");
-						const free = right + (first ? 0 : start);
+						const free = right + (first ? past : start);
 						const from = wall === "back" && first ? right + len - room : right;
-						views[wall] = { from, len, free, cabinet: start, first, middle: right + len / 2, start: right };
+						views[wall] = { from, len, past, free, cabinet: start, first, middle: right + len / 2, start: right };
 						right += len + 25;
 						return;
 					}
-					const len =
-						wall === "back"
+					const len = isBare(wall)
+						? bare.find((w) => w.wall === wall).long
+						: wall === "back"
 							? room
 							: Math.max(
 									...boxes.filter((b) => b.wall === wall).map((b) => b.s1),
 									...boxes.filter((b) => b.corner === wall).map((b) => b.z1),
-									wallSize(wall),
+									lengthOf(wall),
 									openEnd(wall),
 								);
 					views[wall] = { from: right, len, middle: right + len / 2, start: right };
@@ -5776,10 +5870,15 @@
 					walls
 						.filter((w) => w !== "room")
 						.forEach((wall) => {
-							const { start, len } = views[wall];
 							const over = overOf(boxes, wall);
-							const [a, b] = overAtStart(wall) ? [start + over, start + len] : [start, start + len - over];
+							// the part of the units, then the rest up to the front wall
+							const past = pastUnits(wall, over);
 							ctx.lineWidth = 1;
+							const len = views[wall].len - past;
+							const start = views[wall].start + (wall === "left" ? past : 0);
+							const rest = wall === "left" ? start - past : start + len;
+							if (past) polygon(ctx, outline(rest, rest + past, 0, top), "#eef2f7", "#94a3b8");
+							const [a, b] = overAtStart(wall) ? [start + over, start + len] : [start, start + len - over];
 							polygon(ctx, outline(a, b, 0, top), "#eef2f7", "#94a3b8");
 							if (over)
 								polygon(ctx, a > start ? outline(start, a, 0, top) : outline(b, start + len, 0, top), OVER_FILL, OVER_COLOR);
@@ -5933,15 +6032,15 @@
 
 				// Length of the measured walls, and what is left on them
 				walls
-					.filter((w) => w !== "room" && wallSize(w))
+					.filter((w) => w !== "room" && lengthOf(w))
 					.forEach((wall) => {
-						const size = wallSize(wall);
+						const size = (!isBare(wall) && wallSize(wall)) || lengthOf(wall);
 						ctx.save();
 						ctx.fillStyle = "#0f172a";
 						ctx.font = "13px system-ui, sans-serif";
 						ctx.textAlign = "center";
 						ctx.textBaseline = "middle";
-						for (const [start, free] of isEmpty(wall) ? [] : boxes.spare[wall]) {
+						for (const [start, free] of isEmpty(wall) || isBare(wall) ? [] : boxes.spare[wall]) {
 							if (free < 5) continue;
 							const x = xOf(wall, start, start + free);
 							drawEmptyWall(ctx, outline(x, x + free, 0, wallSize("top") ? counterLevel() : EMPTY.height));
@@ -5965,6 +6064,17 @@
 							ctx.fillStyle = OVER_COLOR;
 							ctx.font = "bold 13px system-ui, sans-serif";
 							ctx.fillText(`${ltr(`+${over}`)} ${i18n[lang].cm}`, (c + d) / 2, y + 11);
+						}
+						const past = pastUnits(wall, over);
+						if (past) {
+							const c = wall === "left" ? a - (over + past) * scale : b + over * scale;
+							const d = c + past * scale;
+							for (const line of [[[c, y], [d, y]], [[c, y - 4], [c, y + 4]], [[d, y - 4], [d, y + 4]]])
+								strokeLine(ctx, line, "#0f172a", 1.2);
+							ctx.fillStyle = "#0f172a";
+							ctx.font = "13px system-ui, sans-serif";
+							// short pieces have no room for the unit
+							ctx.fillText(past * scale < 48 ? round1(past) : `${past} ${i18n[lang].cm}`, (c + d) / 2, y + 11);
 						}
 						ctx.restore();
 					});
@@ -6004,7 +6114,7 @@
 						drawnFaces.push({ points, unit: b.u });
 						if (b.u.id === spotted) drawNumber(ctx, units.indexOf(b.u) + 1, at(x + (to - from) / 2, (b.y0 + b.y1) / 2));
 					});
-				pixelsPerCm = { back: [scale, 0], left: [-scale, 0], right: [scale, 0] };
+				pixelsPerCm = { back: [scale, 0], left: [-scale, 0], right: [scale, 0], front: [scale, 0] };
 				const held = heldBox(boxes);
 				if (held) {
 					const x = xOf(held.wall, held.s0, held.s1);
@@ -6014,11 +6124,11 @@
 
 				if (!several) return [];
 				const spots = empty.map(({ wall }) => {
-					const { free, len, cabinet, first } = views[wall];
+					const { free, len, past, cabinet, first } = views[wall];
 					// just around its button, where the first unit will stand
 					const w = Math.min(EMPTY.length, 116 / scale);
 					const h = Math.min(EMPTY.height, 54 / scale);
-					const room = len - cabinet - w;
+					const room = len - past - cabinet - w;
 					const place = cabinet ? +first : hasRoom() ? { left: 0, back: 0.5, right: 1 }[wall] : 0.5;
 					const x = free + room * place;
 					drawEmptyWall(ctx, outline(x, x + w, 0, h));
@@ -6530,7 +6640,15 @@
 
 			// Returns the middle of each empty wall
 			function draw3D(ctx, W, H, boxes, empty) {
-				const measured = wallAreas(boxes);
+				const own = wallAreas(boxes);
+				const bare = bareAreas(boxes).filter((w) => openingsOn(w.wall).length);
+				// the side walls reach the front one
+				const front = bare.find((w) => w.wall === "front");
+				const measured = [...own, ...bare].map((w) => {
+					const side = w.wall === "left" || w.wall === "right";
+					const z1 = front && side ? Math.max(w.z1, front.z0) : w.z1;
+					return { ...w, z1, past: w.size ? z1 - w.z1 : 0 };
+				});
 				const all = [...boxes, ...empty, ...measured];
 				const center = ["x", "y", "z"].map(
 					(k) =>
@@ -6581,13 +6699,15 @@
 				// over them, see-through
 				const marks = []; // numbers, drawn over everything
 				const drawWalls = (inside) =>
-					measured.forEach(({ wall, size, over, x0, x1, y1, z0, z1 }) => {
-						const facing = { back: toward[2], left: toward[0], right: -toward[0] }[wall];
+					measured.forEach(({ wall, size, over, past, x0, x1, y1, z0, z1 }) => {
+						const facing = { back: toward[2], left: toward[0], right: -toward[0], front: -toward[2] }[wall];
 						if (facing >= 0.02 !== inside) return;
 						// real length of the wall, then what sticks out of it, in red
 						const atStart = wall === "back" && getWorktop().shape === "J";
-						const share = over / (x1 - x0 + z1 - z0);
-						const [a, b] = atStart ? [share, 1] : [0, 1 - share];
+						const long = x1 - x0 + z1 - z0;
+						const share = over / long;
+						const end = 1 - past / long; // of the part of the units
+						const [a, b] = atStart ? [share, 1] : [0, end - share];
 						const along = (t) => [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t];
 						const stretch = (from, to) => {
 							const [[xa, za], [xb, zb]] = [along(from), along(to)];
@@ -6595,15 +6715,25 @@
 						};
 						ctx.lineWidth = 1;
 						polygon(ctx, stretch(a, b), inside ? "#eef2f7" : "rgba(148,163,184,0.12)", "#94a3b8");
-						const extra = atStart ? [0, share] : [1 - share, 1];
+						if (past) polygon(ctx, stretch(end, 1), inside ? "#eef2f7" : "rgba(148,163,184,0.12)", "#94a3b8");
+						const extra = atStart ? [0, share] : [end - share, end];
 						if (over) polygon(ctx, stretch(...extra), OVER_FILL, OVER_COLOR);
 						for (const { a, s0, s1, y0 } of openingsOn(wall)) {
 							// the corner of the left wall is at its right, seen from inside
 							const place = (x, y) =>
 								wall === "back"
 									? project(x0 + s0 + x, y0 + y, 0)
-									: project(x0, y0 + y, wall === "left" ? s1 - x : s0 + x);
-							drawAlu(ctx, a, place, { wrong: aluProblems(a, boxes).length > 0, seeThrough: !inside });
+									: wall === "front"
+										? project(x1 - s0 - x, y0 + y, z0)
+										: project(x0, y0 + y, wall === "left" ? s1 - x : s0 + x);
+							// the front wall is usually seen from outside: what is in it can be
+							// held from there too
+							const outer = !inside && wall === "front";
+							drawAlu(ctx, a, place, {
+								wrong: aluProblems(a, boxes).length > 0,
+								seeThrough: !inside && !outer,
+								clearPane: outer,
+							});
 							marks.push(() => markAlu(ctx, a, place));
 						}
 						if (!sizesShown) return;
@@ -6619,6 +6749,7 @@
 								ctx.fillText(text, px, py - 12);
 							};
 							label(`${size} ${cm}`, along((a + b) / 2));
+							if (past > 20) label(`${round1(past)} ${cm}`, along((end + 1) / 2));
 							if (over) {
 								ctx.fillStyle = OVER_COLOR;
 								label(`${ltr(`+${over}`)} ${cm}`, along((extra[0] + extra[1]) / 2));
@@ -6626,7 +6757,7 @@
 							}
 						}
 						// height of the ceiling, along the free end of a wall
-						if (wallSize("ceil") && wall === measured.at(-1).wall) {
+						if (wallSize("ceil") && wall === own.at(-1).wall) {
 							const [x, y] = project(x1, y1 / 2, z1);
 							ctx.translate(x + 12, y);
 							ctx.rotate(-Math.PI / 2);
@@ -6634,7 +6765,7 @@
 						}
 						ctx.restore();
 						// height of the worktop, under that of the ceiling
-						if (wallSize("top") && wall === measured.at(-1).wall) {
+						if (wallSize("top") && wall === own.at(-1).wall) {
 							const ends = [project(x1, 0, z1), project(x1, wallSize("top"), z1)];
 							strokeLine(ctx, ends, "#0f172a", 2);
 							ctx.save();
@@ -6810,7 +6941,7 @@
 					drawHandle(handle, part);
 				});
 				drawWalls(false);
-				pixelsPerCm = { back: [1, 0, 0], left: [0, 0, 1], right: [0, 0, 1] };
+				pixelsPerCm = { back: [1, 0, 0], left: [0, 0, 1], right: [0, 0, 1], front: [-1, 0, 0] };
 				for (const wall in pixelsPerCm) {
 					const [a, b] = [project(0, 0, 0), project(...pixelsPerCm[wall])];
 					pixelsPerCm[wall] = [b[0] - a[0], b[1] - a[1]];
@@ -6927,14 +7058,16 @@
 				const { a, s0, px, py } = heldAlu;
 				const wall = aluWall(a);
 				const want = s0 + (x - heldAlu.x) * px + (y - heldAlu.y) * py;
-				const size = wallSize(wall) || Math.max(layoutUnits().needs[wall], openEnd(wall)) + 20;
+				const boxes = layoutUnits();
+				const least = isBare(wall) ? bareAreas(boxes).find((w) => w.wall === wall).long : boxes.needs[wall];
+				const size = lengthOf(wall) || Math.max(least, openEnd(wall)) + 20;
 				const last = Math.max(0, size - a.w);
 				const own = aluBox(a);
 				const others = openingsOn(wall).filter((o) => o.a !== a);
 				const fits = (s) =>
 					s >= 0 && s <= last && !others.some((o) => overlap(o, { ...own, s0: s, s1: s + a.w }));
 				const off = (s) => Math.abs(s - want);
-				const ends = wallSize(wall) ? [0, last, last / 2] : [0];
+				const ends = lengthOf(wall) ? [0, last, last / 2] : [0];
 				const [snap] = [...ends, ...others.flatMap((o) => [o.s0 - a.w, o.s1])]
 					.filter(fits)
 					.sort((p, q) => off(p) - off(q));

@@ -43,7 +43,7 @@ Some of them, such as a fridge, an oven or a TV, can stand on a small MDF holder
 
 ### Add the aluminium doors and windows
 
-Choose a door or a window, its bar, its size, and the wall it goes on. It is drawn in that wall, in 2D and 3D. Type how far it is from the corner and from the floor, or leave the place empty and the app finds one. You can then drag it along the wall.
+Choose a door or a window, its bar, its size, and the wall it goes on. Any of the four walls will do, even one without cabinets. If you use the front wall, you can type how far it is from the back wall. The side walls then go on to it, so a window can be past the cabinets. It is drawn in that wall, in 2D and 3D. Type how far it is from the corner and from the floor, or leave the place empty and the app finds one. You can then drag it along the wall.
 
 The units make room for it: cabinets and the worktop stop at a door, and wall cabinets leave a window free. If there isn't enough room, the app shows it in red.
 
