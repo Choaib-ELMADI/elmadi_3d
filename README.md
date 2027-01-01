@@ -49,7 +49,7 @@ Turn the kitchen around in 3D, zoom in, and open the doors and drawers. If two o
 
 ![The same kitchen in 3D with its doors and drawers open](docs/screenshots/3d-open.png)
 
-The 2D view shows each wall from the front, with the usual dashed lines for the door openings.
+The 2D view shows each wall from the front, with the usual dashed lines for the door openings. A button on the drawing hides the measurements, in 2D and 3D, or brings them back.
 
 ![Front view of the left and back walls](docs/screenshots/2d.png)
 

@@ -193,10 +193,20 @@
 			.viewer {
 				position: relative;
 			}
-			#openBtn {
+			#viewButtons {
 				position: absolute;
 				top: 10px;
 				right: 10px; /* top right in both languages */
+				left: 10px;
+				direction: ltr;
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: flex-end;
+				gap: 8px;
+				pointer-events: none; /* the drawing is under it */
+			}
+			#viewButtons button {
+				pointer-events: auto;
 			}
 			#viewNote {
 				margin: 8px 0 0;
@@ -1047,7 +1057,10 @@
 				<div id="viewer" class="viewer">
 					<canvas id="view" width="900" height="360"></canvas>
 					<div id="emptyWalls" class="no-print"></div>
-					<button id="openBtn" class="secondary no-print" onclick="toggleDoors()" hidden></button>
+					<div id="viewButtons" class="no-print">
+						<button id="sizesBtn" class="secondary" onclick="toggleSizes()" hidden></button>
+						<button id="openBtn" class="secondary" onclick="toggleDoors()" hidden></button>
+					</div>
 					<p id="viewNote" class="no-print unit-hint" hidden></p>
 				</div>
 
@@ -1116,6 +1129,7 @@
 			let mode = savedView.mode === "3d" ? "3d" : "2d"; // or "alu"
 			let kitchenMode = mode; // last of 2D and 3D
 			let doorsOpen = savedView.doorsOpen === true;
+			let sizesShown = savedView.sizesShown !== false; // measurements on the drawing
 			let rotY = 0.45,
 				rotX = 0.35,
 				zoom = 1,
@@ -1588,6 +1602,8 @@
 						down: "تفتح للأسفل",
 						sliding: "منزلقة",
 					},
+					showSizes: "إظهار القياسات",
+					hideSizes: "إخفاء القياسات",
 					openDoors: "فتح الأبواب والأدراج",
 					closeDoors: "إغلاق الأبواب والأدراج",
 					lblStay: "زوج أذرع الرفع (درهم)",
@@ -1882,6 +1898,8 @@
 						down: "Vers le bas (abattante)",
 						sliding: "Coulissante",
 					},
+					showSizes: "Afficher les mesures",
+					hideSizes: "Masquer les mesures",
 					openDoors: "Ouvrir portes et tiroirs",
 					closeDoors: "Fermer portes et tiroirs",
 					lblStay: "Paire de compas (MAD)",
@@ -2981,6 +2999,12 @@
 				note.innerHTML = note.hidden ? "" : `${t.clashBody} ${ltr(`#${blockedBy}`)}`;
 			}
 
+			function toggleSizes() {
+				sizesShown = !sizesShown;
+				saveView();
+				drawCanvas();
+			}
+
 			function toggleDoors() {
 				doorsOpen = !doorsOpen;
 				flipped.clear();
@@ -2995,7 +3019,7 @@
 			}
 
 			function saveView() {
-				localStorage.setItem(VIEW_KEY, JSON.stringify({ mode: kitchenMode, doorsOpen }));
+				localStorage.setItem(VIEW_KEY, JSON.stringify({ mode: kitchenMode, doorsOpen, sizesShown }));
 			}
 
 			function setMode(m) {
@@ -4846,6 +4870,8 @@
 				const view = el("aluView");
 				view.classList.toggle("pan", view.scrollHeight > view.clientHeight);
 				if (el("viewer").hidden) return;
+				el("sizesBtn").hidden = ![...wallsOf(), "ceil", "top"].some(wallSize);
+				el("sizesBtn").textContent = i18n[lang][sizesShown ? "hideSizes" : "showSizes"];
 				const c = el("view");
 				// Match the canvas to its on-screen size to avoid distortion
 				c.width = c.clientWidth;
@@ -5038,6 +5064,7 @@
 				if (inRoom.length) walls.push("room");
 				const several = wallsOf().length > 1 || inRoom.length > 0;
 				const titleH = several ? 24 : 0;
+				const buttonH = el("sizesBtn").hidden || printing ? 0 : 30;
 				const views = {};
 				let right = 0;
 				walls.forEach((wall) => {
@@ -5081,10 +5108,13 @@
 				// Fill the view; very wide kitchens stay readable and can be dragged
 				const scale = Math.min(
 					3,
-					(H - 2 * margin - titleH) / top,
+					(H - 2 * margin - titleH - buttonH) / top,
 					Math.max(several ? 0.8 : 1.3, (W - 2 * margin) / right),
 				);
-				const baseY = Math.min(H - margin, (H + top * scale + titleH) / 2);
+				const baseY = Math.min(
+					H - margin,
+					Math.max((H + top * scale + titleH) / 2, margin + titleH + buttonH + top * scale),
+				);
 				const total = right * scale;
 				pan2D = clamp(pan2D, Math.min(0, W - 2 * margin - total), 0);
 				const left = Math.max(margin, (W - total) / 2) + pan2D;
@@ -5107,7 +5137,7 @@
 							if (over)
 								polygon(ctx, a > start ? outline(start, a, 0, top) : outline(b, start + len, 0, top), OVER_FILL, OVER_COLOR);
 						});
-				if (wallSize("ceil")) {
+				if (sizesShown && wallSize("ceil")) {
 					const [x, y0] = at(0, 0);
 					const y1 = at(0, wallSize("ceil"))[1];
 					for (const line of [[[x - 8, y0], [x - 8, y1]], [[x - 12, y0], [x - 4, y0]], [[x - 12, y1], [x - 4, y1]]])
@@ -5223,7 +5253,7 @@
 					ctx.restore();
 					strokeLine(ctx, [...points, points[0]], "#64748b", 1, [6, 4]);
 				});
-				if (wallSize("top") && walls.some((w) => w !== "room")) {
+				if (sizesShown && wallSize("top") && walls.some((w) => w !== "room")) {
 					const last = views[walls.filter((w) => w !== "room").at(-1)];
 					const [x, y0] = at(last.start + last.len, 0);
 					const y1 = at(0, wallSize("top"))[1];
@@ -5255,8 +5285,9 @@
 							const x = xOf(wall, start, start + free);
 							drawEmptyWall(ctx, outline(x, x + free, 0, wallSize("top") ? counterLevel() : EMPTY.height));
 							ctx.fillStyle = "#0f172a";
-							ctx.fillText(round1(free), ...at(x + free / 2, EMPTY.height / 2));
+							if (sizesShown) ctx.fillText(round1(free), ...at(x + free / 2, EMPTY.height / 2));
 						}
+						if (!sizesShown) return ctx.restore();
 						const over = overOf(boxes, wall);
 						const x =
 							views[wall].start +
@@ -5877,6 +5908,7 @@
 						polygon(ctx, stretch(a, b), inside ? "#eef2f7" : "rgba(148,163,184,0.12)", "#94a3b8");
 						const extra = atStart ? [0, share] : [1 - share, 1];
 						if (over) polygon(ctx, stretch(...extra), OVER_FILL, OVER_COLOR);
+						if (!sizesShown) return;
 						ctx.save();
 						ctx.fillStyle = "#0f172a";
 						ctx.font = "bold 13px system-ui, sans-serif";
