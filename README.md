@@ -18,7 +18,7 @@ Here, you change the cabinet and everything else follows: the drawing, the piece
 
 Pick a straight, L or U-shaped kitchen, then a worktop: wood, laminate, marble, granite, quartz or stainless steel. For an L or a U, you can put a cabinet in each corner: a diagonal one, or a normal closed one that follows the L. A corner stays empty, with no worktop over it, until you add a cabinet there.
 
-If you know the length of the walls, the height of the ceiling and the height of the worktop, type them in. The app then shows how much room is left on each wall, warns you when the units don't fit, and gives new base cabinets the right height. Wall cabinets go up to the ceiling. Units start from the far end of the side walls and from the middle of the back wall, or from the corner cabinet if there is one.
+If you know the length of the walls, the height of the ceiling and the height of the worktop, type them in. The app then shows how much room is left on each wall, warns you when the units don't fit, and gives new base cabinets the right height. Wall cabinets go up to the ceiling. The worktop shows see-through where there are no units yet, and only counts once there are. Units start from the far end of the side walls and from the middle of the back wall, or from the corner cabinet if there is one.
 
 The kitchen section and the prices section fold into one line each, since you usually set them once. Click the line to open them.
 

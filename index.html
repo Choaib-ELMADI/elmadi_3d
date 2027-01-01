@@ -2075,7 +2075,7 @@
 			const isWall = (key) => key !== "ceil" && key !== "top";
 			const wallSize = (wall) => getWorktop().sizes?.[wall] || 0;
 			// The walls are drawn as soon as one of their sizes is known
-			const hasRoom = () => [...wallsOf(), "ceil"].some(wallSize);
+			const hasRoom = () => [...wallsOf(), "ceil", "top"].some(wallSize);
 
 			function changeSize(input, key) {
 				const n = parseFloat(input.value);
@@ -2259,6 +2259,62 @@
 					return { wall, size, y0: 0, y1, ...place };
 				});
 			}
+
+			// Worktop to come, once its height is known: the free stretches of each
+			// wall. It is only drawn, and never cut nor counted.
+			function plannedTops(boxes) {
+				const { material, thick, over } = getWorktop();
+				const y1 = wallSize("top");
+				if (!y1 || material === "none" || printing) return [];
+				const standing = boxes.filter((b) => b.wall !== "room" && !isHung(b.u) && !isOnTop(b.u));
+				const low = standing.filter((b) => isCounter(b.u)).map((b) => b.u.d + (isLow(b.u) ? over : 0));
+				const depth = low.length ? Math.max(...low) : EMPTY.depth;
+				const areas = wallAreas(boxes);
+				const back = areas.find((a) => a.wall === "back");
+				const tops = areas.flatMap(({ wall, x0, x1, z1 }) => {
+					const onBack = wall === "back";
+					const taken = floorRow(boxes, wall).map((b) => [b.s0, b.s1]);
+					let [start, end] = onBack ? [x0, x1] : [depth, z1];
+					for (const b of standing) {
+						if (onBack && b.wall === "left" && b.z0 < depth) taken.push([x0, Math.max(b.x1, x0 + depth)]);
+						if (onBack && b.wall === "right" && b.z0 < depth) taken.push([Math.min(b.x0, x1 - depth), x1]);
+						// a deep unit of the back wall, in the way of the side one
+						const beside = wall === "left" ? b.x0 < back.x0 + depth : b.x1 > back.x1 - depth;
+						if (!onBack && b.wall === "back" && beside) start = Math.max(start, b.z1);
+					}
+					taken.sort((a, b) => a[0] - b[0]);
+					const free = [];
+					for (const [a, b] of [...taken, [end, end]]) {
+						if (Math.min(a, end) - start >= 5) free.push([start, Math.min(a, end)]);
+						start = Math.max(start, b);
+					}
+					return free.map(([from, to]) => ({
+						wall,
+						from,
+						to,
+						// seen from the front, the corner is in line with it
+						atCorner: !onBack && from === depth,
+						y0: y1 - thick,
+						y1,
+						lo: [onBack ? from : wall === "left" ? back.x0 : back.x1 - depth, y1 - thick, onBack ? 0 : from],
+						hi: [onBack ? to : wall === "left" ? back.x0 + depth : back.x1, y1, onBack ? depth : to],
+					}));
+				});
+				// in a narrow room, leave out those that would touch the other side
+				const spots = standing.map((b) => {
+					const edge = isLow(b.u) && !b.corner ? over : 0;
+					return {
+						lo: [b.x0 - (b.wall === "right" ? edge : 0), b.y0, b.z0],
+						hi: [b.x1 + (b.wall === "left" ? edge : 0), Math.max(b.y1, isCounter(b.u) ? y1 : 0), b.z1 + (b.wall === "back" ? edge : 0)],
+					};
+				});
+				return tops.filter((top) => {
+					const clear = spots.every((o) => [0, 1, 2].some((k) => top.lo[k] >= o.hi[k] - 0.05 || o.lo[k] >= top.hi[k] - 0.05));
+					if (clear) spots.push(top);
+					return clear;
+				});
+			}
+			const PLANNED_ALPHA = 0.4;
 
 			// Places kept for the walls without units, in cm around the kitchen
 			const EMPTY = { depth: 60, gap: 5, length: 120, height: 85 };
@@ -5083,6 +5139,37 @@
 					polygon(ctx, corners, null, lineColor(color));
 				});
 
+				plannedTops(boxes).forEach(({ wall, from, to, atCorner, y0, y1 }) => {
+					const view = views[wall];
+					if (!view) return;
+					const x = xOf(wall, atCorner ? 0 : from, to);
+					const a = Math.max(x, view.start);
+					const b = Math.min(x + to - (atCorner ? 0 : from), view.start + view.len);
+					if (b <= a) return;
+					const points = outline(a, b, y0, y1);
+					ctx.save();
+					ctx.globalAlpha = PLANNED_ALPHA;
+					polygon(ctx, points, WORKTOPS[getWorktop().material].color);
+					ctx.restore();
+					strokeLine(ctx, [...points, points[0]], "#64748b", 1, [6, 4]);
+				});
+				if (wallSize("top") && walls.some((w) => w !== "room")) {
+					const last = views[walls.filter((w) => w !== "room").at(-1)];
+					const [x, y0] = at(last.start + last.len, 0);
+					const y1 = at(0, wallSize("top"))[1];
+					for (const line of [[[x + 6, y0], [x + 6, y1]], [[x + 2, y0], [x + 10, y0]], [[x + 2, y1], [x + 10, y1]]])
+						strokeLine(ctx, line, "#0f172a", 1.2);
+					ctx.save();
+					ctx.fillStyle = "#0f172a";
+					ctx.font = "13px system-ui, sans-serif";
+					ctx.textAlign = "center";
+					ctx.textBaseline = "middle";
+					ctx.translate(x + 18, (y0 + y1) / 2);
+					ctx.rotate(-Math.PI / 2);
+					ctx.fillText(`${wallSize("top")} ${i18n[lang].cm}`, 0, 0);
+					ctx.restore();
+				}
+
 				// Length of the measured walls, and what is left on them
 				walls
 					.filter((w) => w !== "room" && wallSize(w))
@@ -5096,7 +5183,7 @@
 						for (const [start, free] of isEmpty(wall) ? [] : boxes.spare[wall]) {
 							if (free < 5) continue;
 							const x = xOf(wall, start, start + free);
-							drawEmptyWall(ctx, outline(x, x + free, 0, EMPTY.height));
+							drawEmptyWall(ctx, outline(x, x + free, 0, wallSize("top") ? counterLevel() : EMPTY.height));
 							ctx.fillStyle = "#0f172a";
 							ctx.fillText(round1(free), ...at(x + free / 2, EMPTY.height / 2));
 						}
@@ -5664,6 +5751,20 @@
 							ctx.fillText(`${wallSize("ceil")} ${cm}`, 0, 0);
 						}
 						ctx.restore();
+						// height of the worktop, under that of the ceiling
+						if (wallSize("top") && wall === measured.at(-1).wall) {
+							const ends = [project(x1, 0, z1), project(x1, wallSize("top"), z1)];
+							strokeLine(ctx, ends, "#0f172a", 2);
+							ctx.save();
+							ctx.fillStyle = "#0f172a";
+							ctx.font = "bold 13px system-ui, sans-serif";
+							ctx.textAlign = "center";
+							ctx.textBaseline = "middle";
+							ctx.translate((ends[0][0] + ends[1][0]) / 2 + 12, (ends[0][1] + ends[1][1]) / 2);
+							ctx.rotate(-Math.PI / 2);
+							ctx.fillText(`${wallSize("top")} ${cm}`, 0, 0);
+							ctx.restore();
+						}
 					});
 				drawWalls(true);
 
@@ -5687,6 +5788,9 @@
 					const { texture, color } = WORKTOPS[getWorktop().material];
 					panels.push({ ...prism(points, y0, y1, color), texture });
 				});
+				plannedTops(boxes).forEach(({ lo, hi }) =>
+					panels.push({ lo, hi, color: WORKTOPS[getWorktop().material].color, planned: true }),
+				);
 				// [corner indices, outward normal, shadow]
 				const faces = [
 					[[4, 5, 7, 6], [0, 0, 1], 0],
@@ -5749,7 +5853,7 @@
 						);
 				};
 				sortByDepth(panels, toward).forEach((panel) => {
-					const { lo, hi, color, handle, picture, texture, along, part } = panel;
+					const { lo, hi, color, handle, picture, texture, along, part, planned } = panel;
 					if (panel.poly) {
 						drawPrism(panel);
 						drawHandle(handle);
@@ -5763,6 +5867,15 @@
 						);
 					faces.forEach(([corners, , shade]) => {
 						const points = corners.map(corner);
+						if (planned) {
+							// see-through, and so are the clicks
+							ctx.save();
+							ctx.globalAlpha = PLANNED_ALPHA;
+							polygon(ctx, points, color);
+							ctx.restore();
+							strokeLine(ctx, [...points, points[0]], "#64748b", 1, [6, 4]);
+							return;
+						}
 						drawnFaces.push({ points, part });
 						ctx.lineWidth = 1;
 						polygon(ctx, points, color);
