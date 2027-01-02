@@ -69,7 +69,7 @@ The 2D view shows each wall from the front, with the usual dashed lines for the 
 
 The app also spots cabinets that don't reach the worktop, for example next to a dishwasher. It tells you how much space there is. You can make them taller in one click, or close the gap with a strip, in MDF or in the same material as the worktop. A worktop strip is counted in the meters of worktop, as a part of a 60 cm wide one.
 
-Units that are less deep than the worktop stand at the front of it, so that all the fronts are in line. The app shows the space left behind each one, and can make the cabinets deeper in one click. Appliances keep their size. These notes have their own section, which only appears when something needs adjusting. Height and depth can be adjusted there for all the cabinets at once, or for a single one from its card, and undone.
+Units that are less deep than the worktop stand at the front of it, so that all the fronts are in line. The app shows the space left behind each one, and can make the cabinets deeper in one click. Appliances keep their size. These notes have their own section, which only appears when something needs adjusting. When a unit is higher than the worktop, the same section can raise the worktop to the height it needs. Height and depth can be adjusted there for all the cabinets at once, or for a single one from its card, and undone.
 
 ### Get the cutting list and the board layout
 

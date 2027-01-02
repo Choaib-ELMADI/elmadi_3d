@@ -574,8 +574,23 @@
 			#heightBox {
 				margin: 4px 0 6px;
 			}
+			#tallBox:not([hidden]) ~ #heightBox,
+			#tallBox:not([hidden]) ~ #depthBox,
 			#heightBox:not([hidden]) + #depthBox {
 				margin-top: 14px;
+			}
+			#tallBox {
+				margin: 4px 0 6px;
+			}
+			#tallHint {
+				color: #b91c1c;
+			}
+			#tallHint ul {
+				margin: 2px 0 4px;
+				padding-inline-start: 20px;
+			}
+			#tallBtn {
+				background: #b91c1c;
 			}
 			#fitBox button {
 				width: 100%;
@@ -1017,6 +1032,11 @@
 					<h3 id="fitTitle"></h3>
 					<div id="fitSum"></div>
 				</summary>
+					<div id="tallBox" hidden>
+						<div id="tallHint" class="unit-hint"></div>
+						<button id="tallBtn" onclick="raiseTop()"></button>
+						<button id="undoTallBtn" onclick="undoTop()"></button>
+					</div>
 					<div id="heightBox" hidden>
 						<div id="heightHint" class="unit-hint"></div>
 						<button id="heightBtn" onclick="adjustHeights()"></button>
@@ -2009,6 +2029,9 @@
 					sizeTall: "وحدات أعلى من سطح العمل:",
 					heightBtn: "ضبط ارتفاع الوحدات السفلية",
 					undoHeightBtn: "تراجع عن ضبط الارتفاع",
+					tallHint: "أعلى من سطح العمل. ارتفاع سطح العمل اللازم:",
+					raiseTop: "رفع سطح العمل إلى",
+					undoTallBtn: "تراجع عن رفع سطح العمل",
 					fitOneHeight: "ضبط الارتفاع",
 					fitOneDepth: "ضبط العمق",
 					undoOneHeight: "تراجع عن الارتفاع",
@@ -2358,6 +2381,9 @@
 					sizeTall: "Éléments plus hauts que le plan de travail :",
 					heightBtn: "Ajuster la hauteur des éléments bas",
 					undoHeightBtn: "Annuler l'ajustement",
+					tallHint: "Plus haut que le plan de travail. Hauteur de plan nécessaire :",
+					raiseTop: "Relever le plan de travail à",
+					undoTallBtn: "Annuler le relevage du plan de travail",
 					fitOneHeight: "Ajuster la hauteur",
 					fitOneDepth: "Ajuster la profondeur",
 					undoOneHeight: "Annuler la hauteur",
@@ -2672,6 +2698,7 @@
 				const valid = empty || (n >= +input.min && n <= +input.max);
 				input.setCustomValidity(valid ? "" : "range");
 				if (valid) {
+					if (key === "top") beforeTop = null;
 					const { sizes } = getWorktop();
 					setWorktop({ sizes: { ...sizes, [key]: empty ? null : round1(n) } });
 					fitHeight();
@@ -2732,9 +2759,7 @@
 					}
 				}
 				if (wallSize("top")) {
-					const tall = units.filter(
-						(u) => isCounter(u) && isPlaced(u) && feetOf(u) + u.h - counterLevel() >= MIN_GAP,
-					);
+					const tall = tallUnits();
 					const numbers = tall.map((u) => ltr(`#${units.indexOf(u) + 1}`)).join(", ");
 					if (tall.length) lines.push(["error", `${t.sizeTall} ${numbers}`]);
 				}
@@ -2900,7 +2925,7 @@
 				const { at, shape: old } = getWorktop();
 				currentClient().worktop = { ...getWorktop(), shape, at: shape === old ? at : undefined };
 				if (shape !== old) units.forEach((u) => (u.spot = undefined));
-				beforeHeights = beforeDepths = null;
+				beforeHeights = beforeDepths = beforeTop = null;
 				resetView();
 				saveAndRender();
 				showWorktop();
@@ -3454,12 +3479,55 @@
 				return `${title}<ul>${lines.join("")}</ul>`;
 			}
 
+			// Units higher than a worktop whose height is given
+			const tallUnits = () =>
+				wallSize("top")
+					? units.filter((u) => isCounter(u) && isPlaced(u) && feetOf(u) + u.h - counterLevel() >= MIN_GAP)
+					: [];
+			// Height of the worktop that lets them all go under it
+			const topOver = () =>
+				round1(wallSize("top") - counterLevel() + Math.max(0, ...tallUnits().map((u) => feetOf(u) + u.h)));
+
+			let beforeTop = null; // height of the worktop, to undo
+			function moveTop(height) {
+				setWorktop({ sizes: { ...getWorktop().sizes, top: height } });
+				showWorktop(); // the field too
+			}
+			function raiseTop() {
+				beforeTop ??= wallSize("top");
+				moveTop(topOver());
+			}
+			function undoTop() {
+				const height = beforeTop;
+				beforeTop = null;
+				moveTop(height);
+			}
+
+			function showTall() {
+				const t = i18n[lang];
+				const tall = tallUnits();
+				el("tallBox").hidden = !tall.length && beforeTop === null;
+				el("tallHint").hidden = !tall.length;
+				// as high as the field allows
+				el("tallBtn").hidden = !tall.length || topOver() > +el("topHeight").max;
+				el("undoTallBtn").hidden = beforeTop === null;
+				el("tallBtn").disabled = el("undoTallBtn").disabled = isEditing();
+				el("tallBtn").textContent = `${t.raiseTop} ${ltr(topOver())} ${t.cm}`;
+				const gaps = new Map();
+				tall.forEach((u) => {
+					const gap = round1(feetOf(u) + u.h - counterLevel());
+					gaps.set(gap, [...(gaps.get(gap) ?? []), u]);
+				});
+				el("tallHint").innerHTML = `<div>${t.tallHint} ${ltr(topOver())} ${t.cm}</div><div>${gapList(t.tooTallHint, gaps)}</div>`;
+			}
+
 			// The section of the units to adjust. It stays while this can be undone.
 			function showFits() {
+				showTall();
 				showHeights();
 				showDepths();
-				el("fitBox").hidden = el("heightBox").hidden && el("depthBox").hidden;
-				const found = new Set([...shortUnits(), ...shallowUnits().map(({ u }) => u)]);
+				el("fitBox").hidden = el("tallBox").hidden && el("heightBox").hidden && el("depthBox").hidden;
+				const found = new Set([...tallUnits(), ...shortUnits(), ...shallowUnits().map(({ u }) => u)]);
 				const numbers = units.flatMap((u, i) => (found.has(u) ? [ltr(`#${i + 1}`)] : []));
 				el("fitSum").textContent = numbers.join(i18n[lang].comma);
 			}
@@ -3653,7 +3721,7 @@
 			function openClient(id) {
 				clients.current = id;
 				editingAlu = null;
-				beforeHeights = beforeDepths = null;
+				beforeHeights = beforeDepths = beforeTop = null;
 				flipped.clear();
 				units = currentClient().units.map(completeUnit);
 				resetView();
@@ -4331,7 +4399,7 @@
 				if (u.drawers && !u.doors) u.shelves = 0;
 
 				u.strip = units[index]?.strip ?? false;
-				if (index >= 0) beforeHeights = beforeDepths = null;
+				if (index >= 0) beforeHeights = beforeDepths = beforeTop = null;
 				if (index >= 0) units[index] = u;
 				else {
 					const right = (v) => v.type !== "corner" && !isFree(v) && !isOnTop(v) && wallOf(v) === "right";
