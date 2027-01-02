@@ -8,7 +8,6 @@
 		<link rel="icon" href="./favicon.ico" sizes="48x48" />
 		<link rel="icon" type="image/png" href="./favicon.png" />
 		<link rel="apple-touch-icon" href="./icon-192.png" />
-		<link rel="manifest" href="./manifest.json" />
 		<style>
 			:root {
 				--bg: #0f172a;
@@ -953,6 +952,7 @@
 					<summary>
 						<h3 id="clientTitle"></h3>
 						<div><bdi id="clientSum"></bdi></div>
+						<div id="saveError" class="error" role="alert" hidden></div>
 					</summary>
 					<div class="row two">
 						<div>
@@ -966,6 +966,7 @@
 						<button onclick="newClient()" id="newClientBtn"></button>
 						<button class="danger" onclick="deleteClient()" id="delClientBtn"></button>
 					</div>
+					<p id="savedNote" class="unit-note" style="margin: 8px 0 0"></p>
 					</details>
 				</div>
 				<div id="worktopBox" class="box">
@@ -1879,15 +1880,18 @@
 					dir: "rtl",
 					pageTitle: "ELMADI 3D - حساب وتقطيع المطابخ",
 					langBtn: "Français",
-					clientTitle: "العميل",
-					lblClient: "اختر العميل",
-					lblClientName: "اسم العميل",
+					clientTitle: "العميل أو المشروع",
+					lblClient: "اختر التصميم",
+					lblClientName: "اسم العميل أو المشروع",
 					namePlaceholder: "مثال: محمد العلوي",
-					noName: "عميل بدون اسم",
-					newClientBtn: "+ عميل جديد",
-					delClientBtn: "حذف العميل",
-					confirmDelete: "هل تريد حذف هذا العميل وجميع وحداته؟",
-					prClient: "العميل:",
+					noName: "تصميم بدون اسم",
+					newClientBtn: "+ تصميم جديد",
+					delClientBtn: "حذف التصميم",
+					confirmDelete: "هل تريد حذف هذا التصميم وكل وحداته؟",
+					prClient: "العميل / المشروع:",
+					savedNote: "محفوظ في هذا المتصفح. آخر تعديل:",
+					autoSaved: "يُحفظ التصميم تلقائياً في هذا المتصفح.",
+					saveError: "لم يُحفظ آخر تعديل: المتصفح يرفض الحفظ أو ذاكرته ممتلئة. اطبع التصميم قبل إغلاق الصفحة.",
 					prDate: "التاريخ:",
 					printBtn: "طباعة",
 					addTitle: "إضافة وحدة مطبخ (MDF)",
@@ -2231,15 +2235,18 @@
 					dir: "ltr",
 					pageTitle: "ELMADI 3D - Devis et débit cuisine",
 					langBtn: "العربية",
-					clientTitle: "Client",
-					lblClient: "Choisir un client",
-					lblClientName: "Nom du client",
+					clientTitle: "Client ou projet",
+					lblClient: "Choisir un design",
+					lblClientName: "Nom du client ou du projet",
 					namePlaceholder: "Ex. : Mohammed Alaoui",
-					noName: "Client sans nom",
-					newClientBtn: "+ Nouveau client",
-					delClientBtn: "Supprimer le client",
-					confirmDelete: "Supprimer ce client et tous ses caissons ?",
-					prClient: "Client :",
+					noName: "Design sans nom",
+					newClientBtn: "+ Nouveau design",
+					delClientBtn: "Supprimer le design",
+					confirmDelete: "Supprimer ce design et tous ses caissons ?",
+					prClient: "Client / projet :",
+					savedNote: "Enregistré dans ce navigateur. Dernière modification :",
+					autoSaved: "Le design s'enregistre tout seul dans ce navigateur.",
+					saveError: "Dernière modification non enregistrée : le navigateur refuse ou sa mémoire est pleine. Imprimez le design avant de fermer la page.",
 					prDate: "Date :",
 					printBtn: "Imprimer",
 					addTitle: "Ajouter un caisson MDF",
@@ -3682,9 +3689,59 @@
 
 			/* ---------- Clients ---------- */
 
+			// Every change is saved at once in this browser. "savedAt" is when the
+			// design itself last changed: opening it does not count.
+			let savedDesign = { id: null, text: "" };
+			const designText = () => JSON.stringify({ ...currentClient(), savedAt: 0 });
+			const watchDesign = () => (savedDesign = { id: currentClient().id, text: designText() });
 			function saveClients() {
-				localStorage.setItem(CLIENTS_KEY, JSON.stringify(clients));
+				const client = currentClient();
+				const text = designText();
+				if (savedDesign.id === client.id && savedDesign.text !== text) client.savedAt = Date.now();
+				savedDesign = { id: client.id, text };
+				try {
+					localStorage.setItem(CLIENTS_KEY, JSON.stringify(clients));
+					el("saveError").hidden = true;
+				} catch {
+					el("saveError").hidden = false; // storage full or refused
+				}
+				showSaved();
 			}
+
+			function showSaved() {
+				const t = i18n[lang];
+				const { savedAt } = currentClient();
+				const when = savedAt && new Date(savedAt);
+				const two = (n) => String(n).padStart(2, "0");
+				el("savedNote").hidden = !el("saveError").hidden;
+				el("savedNote").textContent = when
+					? `${t.savedNote} ${ltr(`${two(when.getDate())}/${two(when.getMonth() + 1)}/${when.getFullYear()} ${two(when.getHours())}:${two(when.getMinutes())}`)}`
+					: t.autoSaved;
+			}
+
+			// Another tab saved something: take it, or the next change made here would
+			// erase it. This tab stays on its own design.
+			window.addEventListener("storage", (e) => {
+				if (e.key !== CLIENTS_KEY || !e.newValue) return;
+				const here = clients.current;
+				const before = designText();
+				if (held || heldAlu) endMove(false);
+				clients = JSON.parse(e.newValue);
+				if (clients.list.some((c) => c.id === here)) clients.current = here;
+				watchDesign();
+				if (before === designText()) {
+					showClient();
+					return;
+				}
+				units = currentClient().units.map(completeUnit);
+				beforeHeights = beforeDepths = beforeTop = null;
+				if (!units.some((u) => u.id === editingId)) editingId = null;
+				if (!aluItems().some((a) => a.id === editingAlu)) editingAlu = null;
+				watchDesign();
+				showClient();
+				updateForm();
+				render();
+			});
 
 			// Refreshes the client list, the name field and the printed header
 			function showClient() {
@@ -3703,6 +3760,7 @@
 					),
 				);
 				el("clientSum").textContent = el("client").selectedOptions[0].text;
+				showSaved();
 				showWorktop();
 				if (el("clientName").value !== client.name)
 					el("clientName").value = client.name;
@@ -3725,6 +3783,7 @@
 				flipped.clear();
 				units = currentClient().units.map(completeUnit);
 				resetView();
+				watchDesign();
 				saveClients();
 				showClient();
 				stopEdit();
@@ -8950,16 +9009,20 @@
 				input.addEventListener("change", () => (input.value = getWorktop()[key]));
 			});
 			buildPicks();
+			watchDesign();
 			applyLang();
 			setMode(mode);
 
-			if ("serviceWorker" in navigator) {
-				window.addEventListener("load", () => {
-					navigator.serviceWorker
-						.register("./sw.js")
-						.catch((err) => console.error("SW registration failed:", err));
-				});
-			}
+			// Older versions kept a copy of the app to work offline: remove it from the
+			// browsers that still have one
+			navigator.serviceWorker
+				?.getRegistration("./")
+				.then((old) => old?.unregister())
+				.catch(() => {});
+			window.caches
+				?.keys()
+				.then((keys) => keys.filter((key) => key.startsWith("elmadi-3d-")).forEach((key) => caches.delete(key)))
+				.catch(() => {});
 		</script>
 	</body>
 </html>

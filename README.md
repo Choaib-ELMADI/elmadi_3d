@@ -20,7 +20,7 @@ Pick a straight, L or U-shaped kitchen, then a worktop: wood, laminate, marble, 
 
 If you know the length of the walls, the height of the ceiling and the height of the worktop, type them in. The app then shows how much room is left on each wall, warns you when the units don't fit, and gives new base cabinets the right height. You can also type the depth of the worktop. Without it, the worktop follows the cabinets, with the overhang you choose. Wall cabinets go up to the ceiling. The worktop shows see-through where there are no units yet, and only counts once there are. Units start from the far end of the side walls and from the middle of the back wall, or from the corner cabinet if there is one.
 
-The client, the kitchen section, the form to add something, the list of what you added and the prices section fold into one line each. Click the line to open them. Problems still show when they are closed. The cutting list, the cutting plans and the cost details fold too, and are always printed in full. Every section stays open or closed the next time you open the app. On a computer, the preview stays on screen while you scroll through the form.
+The client or project, the kitchen section, the form to add something, the list of what you added and the prices section fold into one line each. Click the line to open them. Problems still show when they are closed. The cutting list, the cutting plans and the cost details fold too, and are always printed in full. Every section stays open or closed the next time you open the app. On a computer, the preview stays on screen while you scroll through the form.
 
 Walls with nothing on them yet are outlined on the floor, so you can see what is left to fill and add a cabinet right there.
 
@@ -85,9 +85,11 @@ The estimate covers boards, edge banding, hinges, slides, handles, legs and the 
 
 **The prices that come with the app are only examples.** Enter your own before you give anyone a quote. Labour, transport and appliances are not included.
 
-### Keep each client separate
+### Keep every design
 
-Every client has their own kitchen. When you print or save as PDF, the client's name and the date appear at the top, with a line to write the name by hand if you haven't typed it. The 2D view, the 3D view and a drawing of each aluminium door or window are all printed, whichever view is on the screen.
+Give each design the name of a client or a project. It is saved by itself after every change, and is still there after you print, reload the page or close the browser. The app shows when it was last changed, and warns you if the browser could not save it. Pick another design from the list, or start a new one.
+
+When you print or save as PDF, the name and the date appear at the top, with a line to write the name by hand if you haven't typed it. The 2D view, the 3D view and a drawing of each aluminium door or window are all printed, whichever view is on the screen.
 
 ### Work in Arabic or French
 
@@ -107,11 +109,9 @@ python -m http.server 8000
 
 Then open `http://localhost:8000`. The Live Server extension for VS Code works just as well.
 
-After the first visit the app also works offline. You can install it like a regular app from the browser's menu.
-
 ## Good to know
 
-- **Your data stays in your browser.** There is no account and no server. It also means that clearing the browser's data erases your clients, and that they don't follow you to another device.
+- **Your data stays in your browser.** There is no account and no server. It also means that clearing the browser's data erases your designs, and that they don't follow you to another browser, device or address.
 - **Check the measurements before you cut.** The app does the arithmetic, but you know your walls, your hardware and your saw.
 - **Some things are simplified.** Diagonal worktop joints are drawn in a basic way, and the special hinges of corner cabinets are priced like ordinary ones.
 
@@ -122,8 +122,6 @@ The whole app is one HTML file, with plain JavaScript and no libraries. The 3D v
 | File | What it does |
 | --- | --- |
 | `index.html` | The whole app: interface, calculations and drawing |
-| `sw.js` | Keeps a copy of the app so it works offline |
-| `manifest.json` | Lets the browser install it like an app |
 | `docs/screenshots/` | The pictures on this page |
 
 ## Author
