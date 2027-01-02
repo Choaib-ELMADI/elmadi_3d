@@ -117,6 +117,31 @@
 				grid-area: results;
 			}
 			@media (max-width: 900px) {
+				/* name and buttons always on one line, smaller on a narrow phone */
+				header {
+					flex-wrap: nowrap;
+					gap: 8px;
+					padding: 10px clamp(8px, 3.5vw, 20px);
+				}
+				header .brand {
+					gap: clamp(5px, 2vw, 10px);
+					font-size: clamp(12px, 4.6vw, 20px);
+					white-space: nowrap;
+				}
+				header .brand img {
+					width: clamp(26px, 9vw, 40px);
+					height: auto;
+				}
+				header .controls {
+					flex: none;
+					flex-wrap: nowrap;
+					gap: clamp(4px, 2vw, 8px);
+				}
+				header .controls button {
+					padding-inline: clamp(6px, 2.8vw, 12px);
+					font-size: clamp(11px, 3.7vw, 14px);
+					white-space: nowrap;
+				}
 				main {
 					grid-template: "side" "tabs" "preview" "results" / minmax(0, 1fr);
 				}
@@ -179,6 +204,7 @@
 			}
 			/* keep inputs on one line even when a label wraps */
 			.row > div {
+				min-width: 0; /* a long name in a field is cut instead of widening the page */
 				display: flex;
 				flex-direction: column;
 			}
@@ -274,6 +300,31 @@
 			}
 			#viewButtons button {
 				pointer-events: auto;
+			}
+			.icon {
+				display: block;
+				width: 20px;
+				height: 20px;
+				fill: none;
+				stroke: currentColor;
+				stroke-width: 2;
+				stroke-linecap: round;
+				stroke-linejoin: round;
+			}
+			#viewButtons .icon {
+				display: none;
+			}
+			@media (max-width: 900px) {
+				/* icons only, to leave the drawing clear */
+				#viewButtons .icon {
+					display: block;
+				}
+				#viewButtons button {
+					padding: 8px 10px;
+				}
+				#viewButtons span {
+					display: none;
+				}
 			}
 			#viewNote {
 				margin: 8px 0 0;
@@ -380,28 +431,70 @@
 				max-height: min(60vh, 560px);
 				overflow-y: auto;
 			}
+			/* its own color: the space behind, not the one above */
+			#depthHint,
+			.unit-hint.behind {
+				color: #6d28d9;
+			}
+			#heightBtn {
+				background: #b45309;
+			}
+			#depthBtn {
+				background: #6d28d9;
+			}
+			#depthHint ul,
+			#heightHint ul {
+				margin: 2px 0 4px;
+				padding-inline-start: 20px;
+			}
 			.unit-actions {
 				flex-basis: 100%;
 				display: flex;
 				flex-wrap: wrap;
 				gap: 8px;
 			}
-			.unit-actions .strip,
-			.unit-actions .lock {
-				flex-basis: 100%; /* above or under the others, as wide as both */
+			.unit-actions .strip {
+				flex-basis: 100%; /* above the others, as wide as both */
+			}
+			/* adjusts this unit only, in the colors of the notes */
+			.unit-fits {
+				flex-basis: 100%;
+				display: flex;
+				flex-wrap: wrap;
+				gap: 8px;
+			}
+			.unit-actions .unit-fits button {
+				flex: 1 1 auto;
+				color: #b45309;
+			}
+			.unit-actions .unit-fits .depth {
+				color: #6d28d9;
 			}
 			.unit-actions button {
 				flex: 1;
 				background: #e2e8f0;
 				color: var(--text);
 			}
-			.unit-item.spotted .unit-actions button:not([aria-pressed="true"]) {
-				background: #fff;
-				box-shadow: inset 0 0 0 1px #64748b;
+			.unit-actions .lock {
+				flex: none;
+				width: 44px;
+				padding: 0;
+				display: grid;
+				place-items: center;
 			}
 			.unit-actions .lock[aria-pressed="true"] {
 				background: var(--bg);
 				color: #fff;
+			}
+			/* The two blues of the highlighted card */
+			.unit-item.spotted .unit-actions button {
+				background: #dbeafe;
+				color: #1d4ed8;
+				box-shadow: inset 0 0 0 1.5px #1d4ed8;
+			}
+			.unit-item.spotted .unit-actions .lock[aria-pressed="true"] {
+				background: #1d4ed8;
+				color: #dbeafe;
 			}
 			.unit-num {
 				flex: none;
@@ -477,8 +570,16 @@
 				font-size: 13px;
 				color: var(--muted);
 			}
+			#depthBox,
 			#heightBox {
 				margin: 4px 0 6px;
+			}
+			#heightBox:not([hidden]) + #depthBox {
+				margin-top: 14px;
+			}
+			#fitBox button {
+				width: 100%;
+				margin-top: 8px;
 			}
 			main > section {
 				min-width: 0; /* wide drawings scroll inside */
@@ -611,6 +712,78 @@
 				border: 1px solid var(--border);
 				border-radius: 5px;
 				background: center / 180px auto;
+			}
+			/* list of colors or materials, with a sample of each */
+			.pick {
+				position: relative;
+				margin-top: auto;
+			}
+			.pick > button {
+				width: 100%;
+				height: 38px;
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				padding: 0 8px;
+				border: 1px solid var(--border);
+				background: #fff;
+				color: var(--text);
+				font-weight: 400;
+			}
+			.pick button > span {
+				flex: none;
+				width: 30px;
+				height: 20px;
+				border: 1px solid #94a3b8;
+				border-radius: 4px;
+			}
+			.pick > button > b {
+				flex: 1;
+				min-width: 0;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+				font-weight: inherit;
+				text-align: start;
+			}
+			.pick > button > .icon {
+				flex: none;
+				width: 14px;
+				height: 14px;
+				stroke-width: 3;
+			}
+			.pick-list {
+				position: absolute;
+				z-index: 5;
+				top: calc(100% + 4px);
+				padding: 4px;
+				border: 1px solid var(--border);
+				border-radius: 8px;
+				background: #fff;
+				box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+				scroll-margin: 72px 0 12px;
+			}
+			/* the sample and the name on one line */
+			.pick-list button {
+				width: 100%;
+				min-height: 34px;
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				padding: 4px;
+				border-radius: 5px;
+				background: none;
+				color: var(--text);
+				font-weight: 400;
+				text-align: start;
+			}
+			.pick-list button:hover,
+			.pick-list button:focus-visible {
+				background: #e2e8f0;
+			}
+			.pick-list button.active {
+				background: #dbeafe;
+				font-weight: 700;
 			}
 			.choices svg {
 				display: block;
@@ -814,6 +987,10 @@
 							<label id="lbltopHeight"></label>
 							<input id="topHeight" aria-labelledby="lbltopHeight" type="number" min="60" max="120" step="0.1" oninput="changeSize(this, 'top')" />
 						</div>
+						<div>
+							<label id="lbltopDepth"></label>
+							<input id="topDepth" aria-labelledby="lbltopDepth" type="number" min="30" max="90" step="0.1" oninput="changeSize(this, 'topDepth')" />
+						</div>
 					</div>
 					<div id="sizeInfo" role="status"></div>
 					<label id="lblMaterial"></label>
@@ -832,11 +1009,25 @@
 						</div>
 					</div>
 					</details>
+				</div>
+				<!-- only there when some units do not reach the worktop -->
+				<div id="fitBox" class="box" hidden>
+				<details id="fitFold" class="fold" open>
+				<summary>
+					<h3 id="fitTitle"></h3>
+					<div id="fitSum"></div>
+				</summary>
 					<div id="heightBox" hidden>
-						<button id="heightBtn" class="secondary" style="width: 100%" onclick="adjustHeights()"></button>
-						<button id="undoHeightBtn" style="width: 100%; margin-top: 8px" onclick="undoHeights()"></button>
 						<div id="heightHint" class="unit-hint"></div>
+						<button id="heightBtn" onclick="adjustHeights()"></button>
+						<button id="undoHeightBtn" onclick="undoHeights()"></button>
 					</div>
+					<div id="depthBox" hidden>
+						<div id="depthHint" class="unit-hint"></div>
+						<button id="depthBtn" onclick="adjustDepths()"></button>
+						<button id="undoDepthBtn" onclick="undoDepths()"></button>
+					</div>
+				</details>
 				</div>
 				<div id="formBox" class="box">
 				<details id="formFold" class="fold" open>
@@ -1077,6 +1268,22 @@
 						<input id="kerf" aria-labelledby="lblKerf" type="number" min="0" max="10" />
 					</div>
 					<div>
+						<label id="lbl_sheetW"></label>
+						<input id="sheetW" aria-labelledby="lbl_sheetW" type="number" min="50" max="600" step="0.1" />
+					</div>
+					<div>
+						<label id="lbl_sheetH"></label>
+						<input id="sheetH" aria-labelledby="lbl_sheetH" type="number" min="50" max="600" step="0.1" />
+					</div>
+					<div>
+						<label id="lbl_thinW"></label>
+						<input id="thinW" aria-labelledby="lbl_thinW" type="number" min="50" max="600" step="0.1" />
+					</div>
+					<div>
+						<label id="lbl_thinH"></label>
+						<input id="thinH" aria-labelledby="lbl_thinH" type="number" min="50" max="600" step="0.1" />
+					</div>
+					<div>
 						<label id="lblPrice">سعر اللوح (درهم)</label>
 						<input id="sheetPrice" aria-labelledby="lblPrice" type="number" min="0" />
 					</div>
@@ -1313,6 +1520,10 @@
 				thick: 18,
 				assembly: "inside",
 				kerf: 4,
+				sheetW: 280, // boards of the cabinets and fronts, in cm
+				sheetH: 207,
+				thinW: 280, // boards of 3 and 4 mm
+				thinH: 207,
 				sheetPrice: 450,
 				backPrice: 120, // 3 mm
 				backPrice4: 120,
@@ -1339,6 +1550,7 @@
 				bracketPrice: 5,
 			};
 			const TEXTURE_SCALE = 3; // pixels per cm
+			const WORKTOP_WIDTH = 60; // cm, of the worktop sold by the meter; strips are cut from it
 			// Worktops: usual thickness (cm), price per meter of length, main color
 			const WORKTOPS = {
 				wood: { thick: 4, price: 600, color: "#c48a4f" },
@@ -1559,7 +1771,7 @@
 				wall: "back",
 				legs: 0,
 				legStyle: "plinth",
-				strip: false, // fills the gap under the worktop
+				strip: false, // fills the gap under the worktop: true in MDF, "top" in its material
 				opening: u.doors === 2 ? "double" : "left",
 				doorColor: u.color,
 				...u,
@@ -1631,6 +1843,7 @@
 					listAlu: "ألمنيوم:",
 					listCheck: "عناصر تحتاج إلى مراجعة:",
 					shapeTitle: "شكل المطبخ وسطح العمل",
+					fitTitle: "ضبط الارتفاع والعمق",
 					foldWalls: "الحيطان",
 					foldDepth: "الحائط الأمامي على بعد",
 					foldCeil: "السقف",
@@ -1696,7 +1909,7 @@
 					lblAluQty: "العدد",
 					lblAluLeaves: "عدد الدرفات",
 					lblAluFill: "التعبئة",
-					aluFills: { glass: "زجاج", mdf: "لوح MDF (4 مم)", panel: "لوح ألمنيوم" },
+					aluFills: { glass: "زجاج", mdf: "لوح MDF (4\u00a0مم)", panel: "لوح ألمنيوم" },
 					lblAluOpening: "طريقة الفتح",
 					lblAluSwing: "اتجاه الفتح",
 					aluSwings: { in: "نحو الداخل (المطبخ)", out: "نحو الخارج" },
@@ -1740,6 +1953,9 @@
 					sizeLonger: "أطول من المسافة إلى الحائط الأمامي",
 					sizeCeil: "وحدات تتجاوز السقف:",
 					lbltopHeight: "ارتفاع سطح العمل عن الأرض (سم)",
+					lbltopDepth: "عمق سطح العمل (سم)",
+					foldTopDepth: "عمق سطح العمل",
+					sizeTopDepth: "وحدات أعمق من سطح العمل:",
 					auto: "تلقائي",
 					sizeFree: "المساحة الباقية:",
 					sizeOver: "الوحدات أطول من الحائط بـ",
@@ -1747,9 +1963,22 @@
 					sizeTall: "وحدات أعلى من سطح العمل:",
 					heightBtn: "ضبط ارتفاع الوحدات السفلية",
 					undoHeightBtn: "تراجع عن ضبط الارتفاع",
+					fitOneHeight: "ضبط الارتفاع",
+					fitOneDepth: "ضبط العمق",
+					undoOneHeight: "تراجع عن الارتفاع",
+					undoOneDepth: "تراجع عن العمق",
+					depthBtn: "ضبط عمق الوحدات",
+					undoDepthBtn: "تراجع عن ضبط العمق",
+					depthHint: "لتصل إلى الحائط. عمق الوحدات المناسب:",
+					behindHint: "الفراغ الموجود خلفها:",
+					behindUnit: "فراغ خلف الوحدة:",
 					heightHint: "لتصل إلى سطح العمل. ارتفاعه من الأسفل:",
+					spaceHint: "الفراغ الموجود:",
+					tooTallHint: "أعلى منه بـ:",
 					gapHint: "فراغ تحت سطح العمل:",
 					addStrip: "ملء الفراغ بشريط MDF",
+					addStripTop: "ملء الفراغ بشريط {top}",
+					stripTopText: "شريط {top} تحت سطح العمل:",
 					stripText: "شريط MDF تحت سطح العمل:",
 					removeStrip: "إزالة الشريط",
 					autoCorner: "أضيفت تلقائياً لملء الزاوية",
@@ -1778,6 +2007,10 @@
 					lblH: "الارتفاع (سم)",
 					lblD: "العمق (سم)",
 					lblThick: "سُمك MDF (مم)",
+					lbl_sheetW: "طول لوح MDF (سم)",
+					lbl_sheetH: "عرض لوح MDF (سم)",
+					lbl_thinW: "طول لوح 3 و4 مم (سم)",
+					lbl_thinH: "عرض لوح 3 و4 مم (سم)",
 					lblPrice: "سعر اللوح (درهم)",
 					lblColor: "لون الوحدة",
 					lblDoorColor: "لون الأبواب والأدراج",
@@ -1898,7 +2131,7 @@
 					lblHinge: "المفصلة (درهم)",
 					lblSlide: "زوج السكك (درهم)",
 					lblHandle: "المقبض (درهم)",
-					layoutTitle: `مخطط تقطيع الألواح (${ltr("280×207")} سم)`,
+					layoutTitle: "مخطط تقطيع الألواح",
 					noUnits: "ستظهر الوحدات هنا بعد إضافتها.",
 					noCut: "ستظهر قائمة التقطيع هنا بعد إضافة وحدة.",
 					noLayout: "سيظهر مخطط التقطيع هنا بعد إضافة وحدة.",
@@ -1951,6 +2184,7 @@
 					listAlu: "Aluminium :",
 					listCheck: "Éléments à vérifier :",
 					shapeTitle: "Forme de la cuisine et plan de travail",
+					fitTitle: "Ajuster la hauteur et la profondeur",
 					foldWalls: "murs",
 					foldDepth: "mur avant à",
 					foldCeil: "plafond",
@@ -2016,7 +2250,7 @@
 					lblAluQty: "Quantité",
 					lblAluLeaves: "Vantaux",
 					lblAluFill: "Remplissage",
-					aluFills: { glass: "Verre", mdf: "Panneau MDF (4 mm)", panel: "Panneau aluminium" },
+					aluFills: { glass: "Verre", mdf: "Panneau MDF (4\u00a0mm)", panel: "Panneau aluminium" },
 					lblAluOpening: "Ouverture",
 					lblAluSwing: "Sens d'ouverture",
 					aluSwings: { in: "Vers l'intérieur (cuisine)", out: "Vers l'extérieur" },
@@ -2060,6 +2294,9 @@
 					sizeLonger: "plus long que la distance au mur avant",
 					sizeCeil: "Éléments qui dépassent le plafond :",
 					lbltopHeight: "Hauteur du plan de travail (cm)",
+					lbltopDepth: "Profondeur du plan de travail (cm)",
+					foldTopDepth: "profondeur du plan",
+					sizeTopDepth: "Éléments plus profonds que le plan de travail :",
 					auto: "Auto",
 					sizeFree: "Place restante :",
 					sizeOver: "Les éléments dépassent le mur de",
@@ -2067,9 +2304,22 @@
 					sizeTall: "Éléments plus hauts que le plan de travail :",
 					heightBtn: "Ajuster la hauteur des éléments bas",
 					undoHeightBtn: "Annuler l'ajustement",
+					fitOneHeight: "Ajuster la hauteur",
+					fitOneDepth: "Ajuster la profondeur",
+					undoOneHeight: "Annuler la hauteur",
+					undoOneDepth: "Annuler la profondeur",
+					depthBtn: "Ajuster la profondeur des éléments",
+					undoDepthBtn: "Annuler l'ajustement de la profondeur",
+					depthHint: "Pour toucher le mur. Profondeur des éléments :",
+					behindHint: "Espace vide derrière :",
+					behindUnit: "Vide derrière l'élément :",
 					heightHint: "Pour toucher le plan de travail. Hauteur de son dessous :",
+					spaceHint: "Espace vide :",
+					tooTallHint: "Trop haut de :",
 					gapHint: "Vide sous le plan de travail :",
 					addStrip: "Combler avec une bande MDF",
+					addStripTop: "Combler avec une bande en {top}",
+					stripTopText: "Bande en {top} sous le plan de travail :",
 					stripText: "Bande MDF sous le plan de travail :",
 					removeStrip: "Retirer la bande",
 					autoCorner: "Ajouté automatiquement pour l'angle",
@@ -2098,6 +2348,10 @@
 					lblH: "Hauteur (cm)",
 					lblD: "Profondeur (cm)",
 					lblThick: "Épaisseur MDF (mm)",
+					lbl_sheetW: "Longueur panneau MDF (cm)",
+					lbl_sheetH: "Largeur panneau MDF (cm)",
+					lbl_thinW: "Longueur panneau 3-4 mm (cm)",
+					lbl_thinH: "Largeur panneau 3-4 mm (cm)",
 					lblPrice: "Panneau MDF (MAD)",
 					lblColor: "Couleur du caisson",
 					lblDoorColor: "Couleur des façades",
@@ -2218,7 +2472,7 @@
 					lblHinge: "Charnière (MAD)",
 					lblSlide: "Paire de coulisses (MAD)",
 					lblHandle: "Poignée (MAD)",
-					layoutTitle: "Plan de découpe (panneaux de 280×207 cm)",
+					layoutTitle: "Plan de découpe des panneaux",
 					noUnits: "Vos caissons s'afficheront ici après leur ajout.",
 					noCut: "La fiche de débit s'affichera ici dès que vous ajouterez un caisson.",
 					noLayout: "Le plan de découpe s'affichera ici dès que vous ajouterez un caisson.",
@@ -2349,7 +2603,7 @@
 			// and the angles from which the shape is best seen in 3D
 			// Lengths of the walls, and heights of the ceiling and the worktop, in cm, when
 			// they are given. The kitchen follows its units otherwise.
-			const SIZE_FIELDS = { left: "sizeLeft", back: "sizeBack", right: "sizeRight", depth: "roomDepth", ceil: "ceilHeight", top: "topHeight" };
+			const SIZE_FIELDS = { left: "sizeLeft", back: "sizeBack", right: "sizeRight", depth: "roomDepth", ceil: "ceilHeight", top: "topHeight", topDepth: "topDepth" };
 			const isWall = (key) => ROOM_WALLS.includes(key);
 			const wallSize = (wall) => getWorktop().sizes?.[wall] || 0;
 			// The walls are drawn as soon as one of their sizes is known, or when they
@@ -2390,6 +2644,7 @@
 				if (roomDepth()) line.push(`${t.foldDepth} ${ltr(roomDepth())} ${t.cm}`);
 				if (wallSize("ceil")) line.push(`${t.foldCeil} ${ltr(wallSize("ceil"))} ${t.cm}`);
 				if (wallSize("top")) line.push(`${t.foldTop} ${ltr(wallSize("top"))} ${t.cm}`);
+				if (wallSize("topDepth")) line.push(`${t.foldTopDepth} ${ltr(wallSize("topDepth"))} ${t.cm}`);
 				return line.join(t.comma);
 			}
 
@@ -2415,7 +2670,7 @@
 						lines.push(["error", `${label}: ${t.errRange} ${input.min} ${t.to} ${input.max}`]);
 					} else if (isWall(key) && wallSize(key)) {
 						let free = round1(wallSize(key) - boxes.needs[key]);
-						if (free >= 0 && openingsOn(key).length)
+						if (free >= 0 && standsApart(key))
 							free = round1(boxes.spare[key].reduce((sum, [, len]) => sum + len, 0));
 						if (free < 0) lines.push(["error", `${name}${t.sizeOver} ${cm(-free)}`]);
 						else lines.push(["", free ? `${name}${t.sizeFree} ${cm(free)}` : `${name}${t.sizeFull}`]);
@@ -2427,6 +2682,11 @@
 					);
 					const numbers = tall.map((u) => ltr(`#${units.indexOf(u) + 1}`)).join(", ");
 					if (tall.length) lines.push(["error", `${t.sizeTall} ${numbers}`]);
+				}
+				if (wallSize("topDepth") && getWorktop().material !== "none") {
+					const deep = units.filter((u) => isCounter(u) && isPlaced(u) && u.d > wallSize("topDepth"));
+					const numbers = deep.map((u) => ltr(`#${units.indexOf(u) + 1}`)).join(", ");
+					if (deep.length) lines.push(["error", `${t.sizeTopDepth} ${numbers}`]);
 				}
 				if (wallSize("ceil")) {
 					const over = units.filter((u) =>
@@ -2505,7 +2765,8 @@
 			function pickShape(shape) {
 				const { at, shape: old } = getWorktop();
 				currentClient().worktop = { ...getWorktop(), shape, at: shape === old ? at : undefined };
-				beforeHeights = null;
+				if (shape !== old) units.forEach((u) => (u.spot = undefined));
+				beforeHeights = beforeDepths = null;
 				resetView();
 				saveAndRender();
 				showWorktop();
@@ -2602,12 +2863,12 @@
 			// Worktop to come, once its height is known: the free stretches of each
 			// wall. It is only drawn, and never cut nor counted.
 			function plannedTops(boxes) {
-				const { material, thick, over } = getWorktop();
+				const { material, thick } = getWorktop();
 				const y1 = wallSize("top");
 				if (!y1 || material === "none" || printing) return [];
 				const standing = boxes.filter((b) => b.wall !== "room" && !isHung(b.u) && !isOnTop(b.u));
-				const low = standing.filter((b) => isCounter(b.u)).map((b) => b.u.d + (isLow(b.u) ? over : 0));
-				const depth = low.length ? Math.max(...low) : EMPTY.depth;
+				const low = standing.filter((b) => isCounter(b.u)).map((b) => topDepthOver(b.u));
+				const depth = low.length ? Math.max(...low) : wallSize("topDepth") || EMPTY.depth;
 				const areas = wallAreas(boxes);
 				const back = areas.find((a) => a.wall === "back");
 				const tops = areas.flatMap(({ wall, x0, x1, z1 }) => {
@@ -2642,12 +2903,18 @@
 				});
 				// in a narrow room, leave out those that would touch the other side
 				const spots = standing.map((b) => {
-					const edge = isLow(b.u) && !b.corner ? over : 0;
+					const edge = isCounter(b.u) && !b.corner ? Math.max(0, topDepthOver(b.u) - frontAtOf(b.u)) : 0;
 					return {
 						lo: [b.x0 - (b.wall === "right" ? edge : 0), b.y0, b.z0],
 						hi: [b.x1 + (b.wall === "left" ? edge : 0), Math.max(b.y1, isCounter(b.u) ? y1 : 0), b.z1 + (b.wall === "back" ? edge : 0)],
 					};
 				});
+				// a piece of worktop is as deep as its deepest unit all along
+				for (const { wall, room, x0, x1, y0, y1: top, depth: out } of worktopSlabs(boxes))
+					spots.push({
+						lo: [wall === "back" ? x0 : wall === "left" ? 0 : room - out, y0, wall === "back" ? 0 : x0],
+						hi: [wall === "back" ? x1 : wall === "left" ? out : room, top, wall === "back" ? out : x1],
+					});
 				return tops.filter((top) => {
 					const clear = spots.every((o) => [0, 1, 2].some((k) => top.lo[k] >= o.hi[k] - 0.05 || o.lo[k] >= top.hi[k] - 0.05));
 					if (clear) spots.push(top);
@@ -2859,12 +3126,52 @@
 			}
 
 			// Units that the worktop passes over
-			const isLow = (u) => u.type === "base" || u.type === "corner";
+			const isLow = (u) => u.type === "base" || u.type === "corner" || (u.type === "column" && !isTall(u));
+			// A column stops the worktop, unless it is low enough to go under it
+			function isTall(u) {
+				if (u.type !== "column") return false;
+				const { material, thick } = getWorktop();
+				const others = units.filter(
+					(v) => (v.type === "base" || v.type === "corner" || APPLIANCES[v.type]?.under) && v.h <= 100 && isPlaced(v),
+				);
+				const level = wallSize("top")
+					? wallSize("top") - (material === "none" ? 0 : thick)
+					: Math.max(0, ...others.map((v) => v.h + feetOf(v))) || 100;
+				return u.h + feetOf(u) > level + 0.05;
+			}
 			const typeName = (u) =>
 				u.type === "corner"
 					? i18n[lang].cornerTypes[isSquare(u) ? "square" : "diagonal"]
 					: i18n[lang].types[u.type];
 			const isCounter = (u) => isLow(u) || !!APPLIANCES[u.type]?.under;
+			// How far the worktop comes out from the wall over a unit: as typed, or
+			// with the overhang, counted from the cabinets
+			const ownTopDepth = (u) => (isLow(u) ? u.d + getWorktop().over : u.d);
+			const topDepthOver = (u) =>
+				wallSize("topDepth") || (pushOf(u) ? frontLine(wallOf(u)) + getWorktop().over : ownTopDepth(u));
+
+			// Where the units of a wall have their front, in cm from it: behind the edge
+			// of the worktop by its overhang. 0 without a worktop.
+			function frontLine(wall) {
+				const { material, over } = getWorktop();
+				if (material === "none") return 0;
+				if (wallSize("topDepth")) return round1(wallSize("topDepth") - over);
+				const under = units.filter(
+					(u) =>
+						isCounter(u) &&
+						isPlaced(u) &&
+						(u.type === "corner" ? wall === "back" || cornerOf(u) === wall : wallOf(u) === wall),
+				);
+				return round1(Math.max(0, ...under.map(ownTopDepth)) - over);
+			}
+			// Space left behind a unit of the floor that is less deep than the worktop:
+			// it stands at the front of it
+			function pushOf(u) {
+				if (u.type === "corner" || isFree(u) || isOnTop(u) || isHung(u)) return 0;
+				const push = round1(frontLine(wallOf(u)) - u.d);
+				return push >= MIN_GAP ? push : 0;
+			}
+			const frontAtOf = (u) => u.d + pushOf(u);
 
 			// Height of the counter, under the worktop: the top of the highest low unit
 			const MAX_GAP = 20; // cm that can stay free between a low unit and the worktop
@@ -2894,11 +3201,21 @@
 
 			// Free space between a low unit and the worktop
 			function gapOver(u) {
-				if (!isLow(u) || !isPlaced(u) || getWorktop().material === "none") return 0;
+				if (!isLow(u) || !isPlaced(u) || (getWorktop().material === "none" && !wallSize("top"))) return 0;
 				const gap = round1(counterLevel() - feetOf(u) - u.h);
 				return gap >= MIN_GAP && gap <= maxGap() ? gap : 0;
 			}
-			const stripOf = (u) => (u.strip ? gapOver(u) : 0);
+			// A strip in the material of the worktop needs a worktop
+			const isTopStrip = (u) => u.strip === "top" && getWorktop().material !== "none";
+			const hasStrip = (u) => u.strip === true || isTopStrip(u);
+			const stripOf = (u) => (hasStrip(u) ? gapOver(u) : 0);
+			const stripThick = (u, T) => (isTopStrip(u) ? getWorktop().thick : T);
+			// Lengths to cut for the strip of a unit
+			function stripLengths(u, thick) {
+				if (!stripOf(u)) return [];
+				if (isSquare(u)) return [u.w - u.d + thick, u.w - u.d];
+				return [u.type === "corner" ? (u.w - u.d) * Math.SQRT2 : u.w];
+			}
 
 			// Best height for the underside of the worktop: on the highest low unit,
 			// or level with the top of a cooker
@@ -2918,28 +3235,104 @@
 				return units.filter((u) => {
 					const gap = round1(level - feetOf(u) - u.h);
 					if (!isLow(u) || !isPlaced(u) || level - feetOf(u) < 20) return false;
-					return (!u.strip && gap >= MIN_GAP && gap <= maxGap()) || (fixed && gap <= -MIN_GAP);
+					return (!hasStrip(u) && gap >= MIN_GAP && gap <= maxGap()) || (fixed && gap <= -MIN_GAP);
 				});
 			}
 
 			let beforeHeights = null; // id -> height, to undo the last adjustment
-			function adjustHeights() {
+			// Of all the units, or of one. What they were first is kept.
+			function adjustHeights(id) {
 				const level = bestLevel();
-				const short = shortUnits();
-				beforeHeights = new Map(short.map((u) => [u.id, u.h]));
+				const short = shortUnits().filter((u) => !id || u.id === id);
+				beforeHeights = new Map([...short.map((u) => [u.id, u.h]), ...(beforeHeights ?? [])]);
 				short.forEach((u) => (u.h = round1(level - feetOf(u))));
 				saveAndRender();
 			}
 
-			function undoHeights() {
-				units.forEach((u) => beforeHeights.has(u.id) && (u.h = beforeHeights.get(u.id)));
-				beforeHeights = null;
+			function undoHeights(id) {
+				units.forEach((u) => {
+					if (!beforeHeights.has(u.id) || (id && u.id !== id)) return;
+					u.h = beforeHeights.get(u.id);
+					beforeHeights.delete(u.id);
+				});
+				if (!id || !beforeHeights.size) beforeHeights = null;
 				saveAndRender();
 			}
 
-			function toggleStrip(id) {
+			// Cabinets to make deeper, with the space to fill. Appliances are bought as
+			// they are: they only have a note.
+			function shallowUnits() {
+				return units.flatMap((u) => {
+					if (isAppliance(u) || !isPlaced(u)) return [];
+					const gap =
+						u.type === "corner"
+							? round1(Math.max(frontLine("back"), frontLine(cornerOf(u))) - u.d)
+							: pushOf(u);
+					return gap >= MIN_GAP ? [{ u, gap }] : [];
+				});
+			}
+
+			let beforeDepths = null; // id -> depth and width, to undo the last adjustment
+			function adjustDepths(id) {
+				const shallow = shallowUnits().filter(({ u }) => !id || u.id === id);
+				beforeDepths = new Map([...shallow.map(({ u }) => [u.id, { d: u.d, w: u.w }]), ...(beforeDepths ?? [])]);
+				shallow.forEach(({ u, gap }) => {
+					u.d = round1(u.d + gap);
+					// a corner cabinet keeps its door
+					if (u.type === "corner") u.w = round1(u.w + gap);
+				});
+				saveAndRender();
+			}
+
+			function undoDepths(id) {
+				units.forEach((u) => {
+					if (id && u.id !== id) return;
+					Object.assign(u, beforeDepths.get(u.id));
+					beforeDepths.delete(u.id);
+				});
+				if (!id || !beforeDepths.size) beforeDepths = null;
+				saveAndRender();
+			}
+
+			// The sizes found, listed under their title with the units that have each
+			function gapList(title, gaps, wanted = () => true) {
+				const t = i18n[lang];
+				const found = [...gaps].filter(([gap]) => wanted(gap));
+				if (!found.length) return "";
+				const size = (gap) => `${ltr(Math.abs(gap))} ${t.cm}`;
+				const number = (u) => ltr(`#${units.indexOf(u) + 1}`);
+				const lines = found.map(([gap, who]) => `<li>${size(gap)} (${who.map(number).join(t.comma)})</li>`);
+				return `${title}<ul>${lines.join("")}</ul>`;
+			}
+
+			// The section of the units to adjust. It stays while this can be undone.
+			function showFits() {
+				showHeights();
+				showDepths();
+				el("fitBox").hidden = el("heightBox").hidden && el("depthBox").hidden;
+				const found = new Set([...shortUnits(), ...shallowUnits().map(({ u }) => u)]);
+				const numbers = units.flatMap((u, i) => (found.has(u) ? [ltr(`#${i + 1}`)] : []));
+				el("fitSum").textContent = numbers.join(i18n[lang].comma);
+			}
+
+			function showDepths() {
+				const t = i18n[lang];
+				const shallow = shallowUnits();
+				el("depthBox").hidden = !shallow.length && !beforeDepths;
+				el("depthBtn").hidden = el("depthHint").hidden = !shallow.length;
+				el("undoDepthBtn").hidden = !beforeDepths;
+				el("depthBtn").disabled = el("undoDepthBtn").disabled = isEditing();
+				const gaps = new Map();
+				shallow.forEach(({ u, gap }) => gaps.set(gap, [...(gaps.get(gap) ?? []), u]));
+				// the same on all walls, unless the worktop follows its units
+				const wanted = [...new Set(shallow.map(({ u, gap }) => round1(u.d + gap)))];
+				const depths = wanted.map((d) => `${ltr(d)} ${t.cm}`).join(t.comma);
+				el("depthHint").innerHTML = `<div>${t.depthHint} ${depths}</div><div>${gapList(t.behindHint, gaps)}</div>`;
+			}
+
+			function toggleStrip(id, kind = true) {
 				const u = units.find((unit) => unit.id === id);
-				u.strip = !u.strip;
+				u.strip = hasStrip(u) ? false : kind;
 				saveAndRender();
 			}
 
@@ -2949,7 +3342,21 @@
 				el("heightBtn").hidden = el("heightHint").hidden = !short;
 				el("undoHeightBtn").hidden = !beforeHeights;
 				el("heightBtn").disabled = el("undoHeightBtn").disabled = isEditing();
-				el("heightHint").textContent = `${i18n[lang].heightHint} ${ltr(bestLevel())} ${i18n[lang].cm}`;
+				const t = i18n[lang];
+				const level = bestLevel();
+				const gaps = new Map(); // space -> units that have it
+				shortUnits().forEach((u) => {
+					const gap = round1(level - feetOf(u) - u.h);
+					gaps.set(gap, [...(gaps.get(gap) ?? []), u]);
+				});
+				el("heightHint").innerHTML = [
+					`${t.heightHint} ${ltr(level)} ${t.cm}`,
+					gapList(t.spaceHint, gaps, (gap) => gap > 0),
+					gapList(t.tooTallHint, gaps, (gap) => gap < 0),
+				]
+					.filter(Boolean)
+					.map((line) => `<div>${line}</div>`)
+					.join("");
 			}
 
 			function legsOf(u) {
@@ -2992,7 +3399,6 @@
 			// Triangles of worktop in front of the diagonal cabinets, between the
 			// pieces of both walls
 			function worktopTriangles(boxes, slabs) {
-				const { over } = getWorktop();
 				return boxes
 					.filter((b) => b.corner && !isSquare(b.u))
 					.flatMap(({ u, corner, room }) => {
@@ -3000,7 +3406,7 @@
 						const back = row("back").at(corner === "left" ? 0 : -1);
 						const side = row(corner)[0];
 						if (!back || !side) return [];
-						const line = u.w + u.d + over * Math.SQRT2; // x + z of the front edge
+						const line = u.w + u.d + (topDepthOver(u) - u.d) * Math.SQRT2; // x + z of the front edge
 						const leg = line - back.depth - side.depth;
 						if (leg < 0.5) return [];
 						const points = [
@@ -3016,7 +3422,7 @@
 			// Over a corner cabinet, the piece of the back wall also covers the corner, and
 			// the one of the side wall starts from it, so that together they make an L.
 			function worktopSlabs(boxes) {
-				const { material, thick, over } = getWorktop();
+				const { material, thick } = getWorktop();
 				const slabs = [];
 				if (material === "none" || !boxes.length) return slabs;
 				const { room } = boxes[0];
@@ -3032,8 +3438,7 @@
 							last = null;
 							return;
 						}
-						// the overhang is counted from the cabinets
-						const depth = isLow(u) ? u.d + over : u.d;
+						const depth = topDepthOver(u);
 						if (last && Math.abs(last.x1 - s0) < 0.01 && last.y0 === y1) {
 							last.x1 = s1;
 							last.depth = Math.max(last.depth, depth);
@@ -3055,7 +3460,7 @@
 						if (closed.includes("right") && end.x1 === room) corner.right = end.depth;
 					}
 				}
-				return slabs;
+				return slabs.filter((slab) => slab.x1 - slab.x0 > 0.01);
 			}
 
 			/* ---------- Clients ---------- */
@@ -3099,7 +3504,7 @@
 			function openClient(id) {
 				clients.current = id;
 				editingAlu = null;
-				beforeHeights = null;
+				beforeHeights = beforeDepths = null;
 				flipped.clear();
 				units = currentClient().units.map(completeUnit);
 				resetView();
@@ -3189,6 +3594,117 @@
 					.map(([value, text]) => `<option value="${value}">${text}</option>`)
 					.join("");
 				if (options.some(([value]) => value === previous)) select.value = previous;
+				if (PICKS[select.id]) showPicks();
+			}
+
+			/* ---------- Lists with samples ---------- */
+
+			// Lists of colors and materials -> background of the sample of a value.
+			// The select stays in the page, hidden, and keeps the value.
+			const PICKS = {
+				color: (value) => value,
+				doorColor: (value) => value || el("color").value,
+				standColor: (value) => value,
+				aluColor: (value) => ALU_COLORS[value],
+				aluFill: (value) =>
+					({
+						glass: "linear-gradient(115deg, #d5e9f5 35%, #f4fafd 35% 50%, #d5e9f5 50% 60%, #f4fafd 60% 66%, #d5e9f5 66%)",
+						mdf: "#c9a77c",
+						panel: ALU_COLORS[el("aluColor").value],
+					})[value],
+			};
+			let openPick = null; // id of the open list
+
+			function buildPicks() {
+				const { get, set } = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+				for (const id of Object.keys(PICKS)) {
+					const select = el(id);
+					select.hidden = true;
+					select.insertAdjacentHTML(
+						"afterend",
+						`<div class="pick" id="${id}Pick"><button type="button" id="${id}Btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="${select.getAttribute("aria-labelledby")} ${id}Btn" onclick="togglePick('${id}')"></button></div>`,
+					);
+					el(`${id}Pick`).style.marginBottom = select.style.marginBottom;
+					el(`${id}Pick`).addEventListener("keydown", movePick);
+					// shows the value even when the app changes it
+					Object.defineProperty(select, "value", {
+						get,
+						set(value) {
+							set.call(this, value);
+							showPicks();
+						},
+					});
+				}
+				document.addEventListener("pointerdown", (e) => {
+					if (openPick && !el(`${openPick}Pick`).contains(e.target)) togglePick(openPick);
+				});
+				document.addEventListener("focusin", (e) => {
+					if (openPick && !el(`${openPick}Pick`).contains(e.target)) togglePick(openPick);
+				});
+			}
+
+			function showPicks() {
+				for (const [id, sample] of Object.entries(PICKS)) {
+					const { value, selectedOptions } = el(id);
+					el(`${id}Btn`).innerHTML =
+						`<span style="background:${sample(value)}"></span><b>${selectedOptions[0]?.text ?? ""}</b>${iconSvg('<path d="M5 9l7 7 7-7"/>')}`;
+				}
+			}
+
+			function togglePick(id) {
+				const last = openPick;
+				if (last) {
+					el(`${last}Pick`).querySelector(".pick-list").remove();
+					el(`${last}Btn`).setAttribute("aria-expanded", "false");
+				}
+				openPick = last === id ? null : id;
+				if (!openPick) return;
+				const pick = el(`${id}Pick`);
+				const select = el(id);
+				const list = document.createElement("div");
+				list.className = "pick-list";
+				list.setAttribute("role", "listbox");
+				list.setAttribute("aria-labelledby", select.getAttribute("aria-labelledby"));
+				list.innerHTML = [...select.options]
+					.map(
+						({ value, text, selected }) =>
+							`<button type="button" role="option" class="${selected ? "active" : ""}" aria-selected="${selected}" onclick="choosePick('${value}')"><span style="background:${PICKS[id](value)}"></span>${text}</button>`,
+					)
+					.join("");
+				pick.append(list);
+				// under its field and as wide, or a little wider towards the middle of the form
+				const form = el("formBox").getBoundingClientRect();
+				const field = pick.getBoundingClientRect();
+				const atLeft = field.left + field.width / 2 <= form.left + form.width / 2;
+				list.style.width = `${Math.max(pick.offsetWidth, 190)}px`;
+				list.style[atLeft ? "left" : "right"] = 0;
+				el(`${id}Btn`).setAttribute("aria-expanded", "true");
+				list.querySelector(".active")?.focus({ preventScroll: true });
+				list.scrollIntoView({ block: "nearest", behavior: "smooth" });
+			}
+
+			function choosePick(value) {
+				const id = openPick;
+				togglePick(id);
+				el(id).value = value;
+				el(id).dispatchEvent(new Event("change", { bubbles: true }));
+				el(`${id}Btn`).focus({ preventScroll: true });
+			}
+
+			function movePick(e) {
+				if (!openPick) return;
+				if (e.key === "Escape") {
+					const id = openPick;
+					togglePick(id);
+					el(`${id}Btn`).focus({ preventScroll: true });
+					return;
+				}
+				const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+				if (!step) return;
+				e.preventDefault();
+				const tiles = [...el(`${openPick}Pick`).querySelectorAll(".pick-list button")];
+				const at = tiles.indexOf(document.activeElement);
+				tiles[at < 0 ? 0 : at + step]?.focus();
 			}
 
 			// The list holds only cabinets or only appliances, whichever "type" is
@@ -3283,12 +3799,12 @@
 			}
 
 			// Number of the first unit on another wall in the way of a door or drawer
-			// about to open, or 0
-			function hitWhenOpen(u, key) {
+			// about to open or close, or 0
+			function hitWhenMoved(u, key, opens) {
 				const settings = getSettings();
 				const boxes = layoutUnits();
 				const own = boxes.find((b) => b.u === u);
-				const mine = unitPanels(own, settings, (v, k) => k === key).filter(
+				const mine = unitPanels(own, settings, (v, k) => k === key && opens).filter(
 					(p) => p.part?.key === key,
 				);
 				const other = boxes.find(
@@ -3298,7 +3814,7 @@
 						(b.corner || own.corner || b.wall !== own.wall) &&
 						unitPanels(b, settings, isPartOpen).some((q) => {
 							const out = q.part && isPartOpen(q.part.u, q.part.key);
-							return mine.some((p) => panelsHit(p, q, out ? HANDLE_PLAY : 0));
+							return mine.some((p) => panelsHit(p, q, out && opens ? HANDLE_PLAY : 0));
 						}),
 				);
 				return other ? units.indexOf(other.u) + 1 : 0;
@@ -3314,7 +3830,7 @@
 					return;
 				}
 				const id = `${u.id}:${key}`;
-				blockedBy = isPartOpen(u, key) ? 0 : hitWhenOpen(u, key);
+				blockedBy = hitWhenMoved(u, key, !isPartOpen(u, key));
 				if (!blockedBy && !flipped.delete(id)) flipped.add(id);
 				drawCanvas();
 			}
@@ -3341,6 +3857,7 @@
 			}
 
 			function toggleLang() {
+				if (openPick) togglePick(openPick);
 				lang = lang === "ar" ? "fr" : "ar";
 				localStorage.setItem(LANG_KEY, lang);
 				applyLang();
@@ -3636,7 +4153,7 @@
 				if (u.drawers && !u.doors) u.shelves = 0;
 
 				u.strip = units[index]?.strip ?? false;
-				if (index >= 0) beforeHeights = null;
+				if (index >= 0) beforeHeights = beforeDepths = null;
 				if (index >= 0) units[index] = u;
 				else {
 					const right = (v) => v.type !== "corner" && !isFree(v) && !isOnTop(v) && wallOf(v) === "right";
@@ -3688,8 +4205,11 @@
 			const SHELF_PLAY = 0.2; // total side play of a shelf
 			const SHELF_SETBACK = 2;
 			const SLIDE_SPACE = 2.6; // both slides of a drawer (13 mm each)
-			const SHEET_W = 280;
-			const SHEET_H = 207;
+			// Size of a board as drawn, its long side across. "mat" is "main" or a thickness.
+			function sheetSize(mat, s = getSettings()) {
+				const [a, b] = mat !== "main" && isThin(+mat) ? [s.thinW, s.thinH] : [s.sheetW, s.sheetH];
+				return [Math.max(a, b), Math.min(a, b)];
+			}
 
 			// With doors, drawers take at most half of the front; alone, all of it
 			function drawerHeight(u) {
@@ -3866,13 +4386,8 @@
 						1,
 					);
 				if (feet && isSquare(u)) add("plinth", u.w - u.d + PLINTH_SETBACK, feet, 1);
-				if (stripOf(u) && isSquare(u)) {
-					for (const long of [u.w - u.d + T, u.w - u.d])
-						add("strip", long, stripOf(u), 1, "main", long);
-				} else if (stripOf(u)) {
-					const long = u.type === "corner" ? (u.w - u.d) * Math.SQRT2 : u.w;
-					add("strip", long, stripOf(u), 1, "main", long);
-				}
+				if (!isTopStrip(u))
+					for (const long of stripLengths(u, T)) add("strip", long, stripOf(u), 1, "main", long);
 				if (u.type === "corner") {
 					addCornerPieces(u, s, add);
 					return pieces;
@@ -3955,9 +4470,9 @@
 
 			// Guillotine packing (edge-to-edge cuts, as on a panel saw), in mm.
 			// Several strategies are tried and the one using fewest sheets is kept.
-			function packSheets(items, kerf) {
-				const W = SHEET_W * 10 + kerf;
-				const H = SHEET_H * 10 + kerf;
+			function packSheets(items, kerf, [long, wide] = sheetSize("main")) {
+				const W = Math.round(long * 10) + kerf;
+				const H = Math.round(wide * 10) + kerf;
 				const boxes = items.map((p) => ({
 					...p,
 					pw: Math.round(p.a * 10) + kerf,
@@ -4025,7 +4540,7 @@
 				return sheets;
 			}
 
-			function sheetSvg(sheet, kerf) {
+			function sheetSvg(sheet, kerf, [long, wide]) {
 				const parts = sheet.placed.map(({ x, y, w, h, item }) => {
 					const pw = w - kerf;
 					const ph = h - kerf;
@@ -4055,7 +4570,7 @@
 					const turn = ph > pw ? ` transform="rotate(-90 ${cx} ${cy})"` : "";
 					return `<rect x="${x}" y="${y}" width="${pw}" height="${ph}" fill="#fde9c8" stroke="#0f172a" stroke-width="5"/><text font-size="${size}" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#0f172a"${turn}>${text}</text>`;
 				});
-				return `<svg viewBox="-5 -5 ${SHEET_W * 10 + 10} ${SHEET_H * 10 + 10}" direction="ltr" role="img"><rect width="${SHEET_W * 10}" height="${SHEET_H * 10}" fill="#e2e8f0" stroke="#0f172a" stroke-width="8"/>${parts.join("")}</svg>`;
+				return `<svg viewBox="-5 -5 ${long * 10 + 10} ${wide * 10 + 10}" direction="ltr" role="img"><rect width="${long * 10}" height="${wide * 10}" fill="#e2e8f0" stroke="#0f172a" stroke-width="8"/>${parts.join("")}</svg>`;
 			}
 
 			/* ---------- Aluminium doors and windows ---------- */
@@ -4481,6 +4996,23 @@
 			}
 
 			// A locked one cannot be dragged along its wall
+			const iconSvg = (shape) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${shape}</svg>`;
+			// The buttons on the drawing: their text on a computer, only the icon on a phone.
+			// Like the text, the icon shows what a click will do.
+			function labelButton(id, text, shape) {
+				el(id).innerHTML = `${iconSvg(shape)}<span>${text}</span>`;
+				el(id).title = text;
+				el(id).setAttribute("aria-label", text);
+			}
+			const sizesIcon = (barred) =>
+				`<path d="M2 8h20v8H2zM6 8v3M10 8v4M14 8v3M18 8v4${barred ? "M4 21L20 3" : ""}"/>`;
+			const doorsIcon = (open) =>
+				open
+					? `<path d="M3 21h18M6 21V3h12v18M6 3l8 3v15M11 12v2"/>`
+					: `<path d="M3 21h18M6 21V3h12v18M14.5 11v3"/>`;
+			// A padlock, barred once the door or window is locked
+			const lockIcon = (barred) =>
+				iconSvg(`<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4${barred ? "M3 3l18 18" : ""}"/>`);
 			function toggleLock(id) {
 				const a = aluItems().find((item) => item.id === id);
 				if (a.lock) delete a.lock;
@@ -4961,7 +5493,7 @@
 				if (open && a.swing === "out")
 					for (const n of leaves) {
 						if (!inside) handles.push(draw(n, look));
-						if (clicks) drawnFaces.push({ points: leafFace(a, n, at), alu: a, part });
+						if (clicks) drawnFaces.push({ points: leafFace(a, n, at), alu: a });
 					}
 				// a faded one is opened from the other side, but can be closed
 				if (clicks || open)
@@ -5031,9 +5563,9 @@
           </div>
           <button class="del" onclick="removeAlu(${a.id})"${locked} title="${t.remove}" aria-label="${t.remove}">×</button>
           <div class="unit-actions">
+            ${aluWall(a) ? `<button class="lock" onclick="toggleLock(${a.id})" aria-pressed="${!!a.lock}"${locked} title="${a.lock ? t.unlock : t.lock}" aria-label="${a.lock ? t.unlock : t.lock}">${lockIcon(a.lock)}</button>` : ""}
             <button onclick="startAluEdit(${a.id})"${locked}>${t.edit}</button>
             <button onclick="duplicateAlu(${a.id})"${locked}>${t.duplicate}</button>
-            ${aluWall(a) ? `<button class="lock" onclick="toggleLock(${a.id})" aria-pressed="${!!a.lock}"${locked}>${a.lock ? t.unlock : t.lock}</button>` : ""}
           </div>
         </div>
       `,
@@ -5055,7 +5587,7 @@
 				const placed = layoutUnits();
 				currentClashes = getClashes(placed);
 				showSizes(placed);
-				el("priceSum").innerHTML = `${t.boardName} ${ltr(s.thick)} ${t.mm}${t.comma}${ltr(s.sheetPrice)} ${t.currency}`;
+				el("priceSum").innerHTML = `${t.boardName} ${ltr(s.thick)} ${t.mm}${t.comma}${ltr(sheetSize("main", s).join("×"))} ${t.cm}${t.comma}${ltr(s.sheetPrice)} ${t.currency}`;
 				const clashText = (u) => {
 					const clash = currentClashes.get(u);
 					if (!clash) return "";
@@ -5075,7 +5607,7 @@
 							: "");
 				const swatch = (color) =>
 					`<span class="swatch" style="background:${color}"></span>`;
-				el("openBtn").textContent = doorsOpen ? t.closeDoors : t.openDoors;
+				labelButton("openBtn", doorsOpen ? t.closeDoors : t.openDoors, doorsIcon(!doorsOpen));
 
 				// One edit at a time: finish or cancel it first
 				const locked = isEditing() ? " disabled" : "";
@@ -5090,17 +5622,41 @@
 					if (!place || wallsOf().length < 2) return "";
 					return `<div>${(u.type === "corner" ? t.corners : t.walls)[place]}</div>`;
 				};
-				showHeights();
+				showFits();
+				const inTop = (text) => {
+					const name = t.topNames[getWorktop().material];
+					return text.replace("{top}", lang === "fr" ? name.toLowerCase() : name);
+				};
 				const gapInfo = (u) => {
 					const gap = gapOver(u);
 					if (!gap) return "";
-					const [style, text] = u.strip ? ["unit-note", t.stripText] : ["unit-hint", t.gapHint];
+					const filled = isTopStrip(u) ? inTop(t.stripTopText) : t.stripText;
+					const [style, text] = hasStrip(u) ? ["unit-note", filled] : ["unit-hint", t.gapHint];
 					return `<div class="${style}">${text} ${ltr(gap)} ${t.cm}</div>`;
 				};
-				const stripButton = (u) =>
-					gapOver(u)
-						? `<button class="strip" onclick="toggleStrip(${u.id})"${locked}>${u.strip ? t.removeStrip : t.addStrip}</button>`
-						: "";
+				const stripButton = (u) => {
+					if (!gapOver(u)) return "";
+					const button = (text, kind = "") =>
+						`<button class="strip" onclick="toggleStrip(${u.id}${kind})"${locked}>${text}</button>`;
+					if (hasStrip(u)) return button(t.removeStrip);
+					const top = getWorktop().material === "none" ? "" : button(inTop(t.addStripTop), ", 'top'");
+					return button(t.addStrip) + top;
+				};
+				const short = new Set(shortUnits());
+				const shallow = new Set(shallowUnits().map(({ u }) => u));
+				const fitButtons = (u) => {
+					const button = (action, text, style = "") =>
+						`<button class="${style}" onclick="${action}(${u.id})"${locked}>${text}</button>`;
+					const buttons = [
+						short.has(u)
+							? button("adjustHeights", t.fitOneHeight)
+							: beforeHeights?.has(u.id) && button("undoHeights", t.undoOneHeight),
+						shallow.has(u)
+							? button("adjustDepths", t.fitOneDepth, "depth")
+							: beforeDepths?.has(u.id) && button("undoDepths", t.undoOneDepth, "depth"),
+					].filter(Boolean);
+					return buttons.length ? `<div class="unit-fits">${buttons.join("")}</div>` : "";
+				};
 				el("unitsList").innerHTML = units
 					.map(
 						(u, i) => `
@@ -5119,12 +5675,14 @@
             ${placeText(u)}
             ${!isPlaced(u) ? `<div class="unit-hint">${isOnTop(u) ? t.noHost : t.noCorner}</div>` : ""}
             ${gapInfo(u)}
+            ${pushOf(u) ? `<div class="unit-hint behind">${t.behindUnit} ${ltr(pushOf(u))} ${t.cm}</div>` : ""}
             ${clashText(u)}
             ${missingDividers(u) ? `<div class="unit-hint">${t.hingeHint} ${ltr(missingDividers(u))}</div>` : ""}
           </div>
           <button class="del" onclick="removeUnit(${u.id})"${locked} title="${t.remove}" aria-label="${t.remove}">×</button>
           <div class="unit-actions">
             ${stripButton(u)}
+            ${fitButtons(u)}
             <button onclick="startEdit(${u.id})"${locked}>${t.edit}</button>
             <button onclick="duplicateUnit(${u.id})"${locked}>${t.duplicate}</button>
           </div>
@@ -5166,6 +5724,7 @@
 				let slides = 0;
 				let legs = 0;
 				let handles = 0;
+				let stripCm = 0; // worktop used by the strips under it
 
 				const countPieces = (pieces, name, u, i, label) =>
 					pieces.forEach((p) => {
@@ -5188,6 +5747,15 @@
 					if (!isPlaced(u)) return;
 					const name = `${ltr(`#${i + 1}`)} (${typeName(u)})`;
 					countPieces(getPieces(u, s), name, u, i, i + 1);
+					if (isTopStrip(u)) {
+						const top = getWorktop();
+						stripLengths(u, top.thick).forEach((long) => {
+							rows.push(
+								`<tr class="${i % 2 ? "alt" : ""}"><th scope="row">${name}</th><td>${partName("strip", u)}<br><small>${t.topNames[top.material]} ${ltr(top.thick)} ${t.cm}</small></td><td>${ltr(`${round1(long)} × ${stripOf(u)}`)}</td><td>1</td></tr>`,
+							);
+							stripCm += (long * stripOf(u)) / WORKTOP_WIDTH;
+						});
+					}
 					const hardware = getHardware(u);
 					hinges += hardware.hinges;
 					stays += hardware.stays;
@@ -5243,9 +5811,10 @@
 				const oversize = [];
 				const layouts = [];
 				groups.forEach((items, key) => {
-					const packed = packSheets(items, s.kerf);
-					oversize.push(...packed.oversize);
 					const [mat, color] = key.split(" ");
+					const size = sheetSize(mat, s);
+					const packed = packSheets(items, s.kerf, size);
+					oversize.push(...packed.oversize);
 					if (mat === "main") mainSheets += packed.sheets.length;
 					else board(+mat).sheets += packed.sheets.length;
 					const mm = mmName(mat === "main" ? s.thick : mat);
@@ -5257,9 +5826,9 @@
 							(sum, { item }) => sum + item.a * item.b,
 							0,
 						);
-						const pct = Math.round((used / (SHEET_W * SHEET_H)) * 100);
+						const pct = Math.round((used / (size[0] * size[1])) * 100);
 						layouts.push(
-							`<figure><figcaption>${material} (${ltr(n + 1)} ${t.of} ${ltr(packed.sheets.length)}) - ${t.used} ${ltr(`${pct}%`)}</figcaption>${sheetSvg(sheet, s.kerf)}</figure>`,
+							`<figure><figcaption>${material} - ${ltr(size.join("×"))} ${t.cm} (${ltr(n + 1)} ${t.of} ${ltr(packed.sheets.length)}) - ${t.used} ${ltr(`${pct}%`)}</figcaption>${sheetSvg(sheet, s.kerf, size)}</figure>`,
 						);
 					});
 				});
@@ -5302,7 +5871,7 @@
 				if (slabs.length)
 					costs.push([
 						`${t.topTitle} - ${t.topNames[material]} (${t.meter})`,
-						Math.round(slabCm) / 100,
+						Math.round(slabCm + stripCm) / 100,
 						s[`price_${material}`],
 					]);
 				// Without a kitchen, only the lines in use
@@ -5550,9 +6119,15 @@
 
 				// Corners stay free: units start far enough for their doors to open
 				// without hitting the units of the other wall
-				const gap = Math.max(CORNER_GAP, getWorktop().over + 1);
+				// how far the worktop comes out of the deepest low unit of each wall
+				const outs = Object.values(rows)
+					.map((row) => row.filter(isCounter))
+					.filter((row) => row.length)
+					.map((row) => wallSize("topDepth") - Math.max(...row.map(frontAtOf)));
+				const out = wallSize("topDepth") ? Math.max(0, ...outs) : getWorktop().over;
+				const gap = Math.max(CORNER_GAP, out + 1);
 				const low = hungFrom();
-				const deepest = (list) => Math.max(0, ...list.map((u) => u.d));
+				const deepest = (list) => Math.max(0, ...list.map(frontAtOf));
 				// Units of a row that begin less than "limit" from the corner
 				const near = (list, limit) => {
 					let from = 0;
@@ -5587,7 +6162,7 @@
 							: [mine];
 						const deeper = beside
 							.flatMap((list) => near(floor(list), 50))
-							.map((u) => u.d + track(u) - cabinet.d);
+							.map((u) => frontAtOf(u) + track(u) - cabinet.d);
 						return cabinet.w + Math.max(0, ...deeper);
 					}
 					const row = floor(other);
@@ -5614,7 +6189,7 @@
 					settle(wall, places, { floor: [floorStart, Infinity], hung: [hungStart, Infinity] });
 				const endOf = (places) => Math.max(0, ...places.map((p) => p.s0 + p.u.w));
 				const standingOf = (places) => places.filter((p) => !isHung(p.u));
-				const withOpenings = openingsOn("back").length > 0;
+				const withOpenings = standsApart("back");
 				const packed = pack("back", back, floorCorner(rows.back, rows.left, "left"), hungCorner(rows.back, rows.left));
 				if (withOpenings)
 					back = {
@@ -5641,7 +6216,7 @@
 				const left = wide - need;
 				const shift = !rows.back.length || inCorner.left ? 0 : inCorner.right ? left : round1(left / 2);
 				if (shift) back = layoutBack(shift);
-				const tallBack = floor(rows.back).some((u) => u.type === "column" || feetOf(u) + u.h > low);
+				const tallBack = floor(rows.back).some((u) => isTall(u) || feetOf(u) + u.h > low);
 				const above = hung(rows.back);
 				if (shift && !inCorner.right && above.length && floor(rows.back).length && !tallBack && above.every((u) => u.type !== "hood")) {
 					// wall units in the middle of those below, if both corners allow it
@@ -5690,12 +6265,14 @@
 				const collect = (wall, { places }) =>
 					places.forEach(({ u, s0, y0 }) => {
 						const s1 = s0 + u.w;
+						const behind = pushOf(u);
+						const front = behind + u.d;
 						const [x0, x1, z0, z1] = {
-							back: [s0, s1, 0, u.d],
-							left: [0, u.d, s0, s1],
-							right: [room - u.d, room, s0, s1],
+							back: [s0, s1, behind, front],
+							left: [behind, front, s0, s1],
+							right: [room - front, room - behind, s0, s1],
 						}[wall];
-						all.push({ u, wall, room, s0, s1, x0, x1, y0, y1: y0 + u.h, z0, z1 });
+						all.push({ u, wall, room, behind, s0, s1, x0, x1, y0, y1: y0 + u.h, z0, z1 });
 					});
 				collect("back", back);
 				Object.entries(inCorner).forEach(([corner, u]) => {
@@ -5749,7 +6326,7 @@
 					slides[wall] = slideRows(wall, row.places, { floor: [start, size], hung: [hungStart, size] });
 					spare[wall] = slides[wall].spare ?? spare[wall];
 					let { places } = slides[wall];
-					if (!isBare(wall) && openingsOn(wall).length) {
+					if (!isBare(wall) && standsApart(wall)) {
 						const end = size || Infinity;
 						places = settle(wall, places, { floor: [start, end], hung: [hungStart, end] }) ?? packed;
 						spare[wall] = freeOn(wall, places, [start, size]);
@@ -5769,7 +6346,7 @@
 			// there is not enough room.
 			function settle(wall, places, ends) {
 				const holes = openingsOn(wall);
-				if (!holes.length) return places;
+				if (!standsApart(wall)) return places;
 				const { material, thick } = getWorktop();
 				const slab = material === "none" ? 0 : thick;
 				const topOf = ({ u, y0 }) => y0 + u.h + stripOf(u) + (isCounter(u) ? slab : 0);
@@ -5827,7 +6404,7 @@
 					const [from, to] = ends.hung;
 					return { ...p, s0: round1(Math.max(from, Math.min(to - p.u.w, middle(cooker) - p.u.w / 2))) };
 				});
-				const tall = (p) => floor.filter((q) => q.u.type === "column" || topOf(q) > p.y0);
+				const tall = (p) => floor.filter((q) => isTall(q.u) || topOf(q) > p.y0);
 				const hung = seat(
 					sorted.filter((p) => isHung(p.u) && !follows(p)),
 					(p) => [...inFront(p), ...[...tall(p), ...hoods].map((q) => [q.s0, q.s0 + q.u.w])],
@@ -5835,6 +6412,11 @@
 				);
 				return hung && [...floor, ...hoods, ...hung];
 			}
+
+			// The units of a wall do not have to touch when it has doors or windows, or
+			// when one was dragged away from the others
+			const standsApart = (wall) =>
+				openingsOn(wall).length > 0 || (wallSize(wall) > 0 && units.some((u) => u.spot?.wall === wall && wallOf(u) === wall));
 
 			// Hoods follow the cooker of their wall
 			const cooks = (u) => u.type === "cooker" || carriedBy(u)?.type === "stove";
@@ -5871,7 +6453,7 @@
 				const shifted = ({ row }, by) => row.map((p) => ({ ...p, s0: round1(p.s0 + by) }));
 				const { material, thick } = getWorktop();
 				const slab = material === "none" ? 0 : thick;
-				const topOf = ({ u, y0 }) => (u.type === "column" ? Infinity : y0 + u.h + (isCounter(u) ? slab : 0));
+				const topOf = ({ u, y0 }) => (isTall(u) ? Infinity : y0 + u.h + (isCounter(u) ? slab : 0));
 				const meet = (p, q) => p.s0 < q.s0 + q.u.w - 0.01 && q.s0 < p.s0 + p.u.w - 0.01;
 				// units on the floor hit those above when they are tall; hoods hit both
 				const hits = (p, q) => meet(p, q) && (isHung(p.u) || topOf(p) > q.y0);
@@ -5929,7 +6511,7 @@
 						const feet = feetOf(u);
 						place(u, s, feet);
 						if (u.type === "cooker" || carriedBy(u)?.type === "stove") cookers.push([s, u.w]);
-						const top = u.type === "column" ? Infinity : feet + u.h + (isCounter(u) ? slab : 0);
+						const top = isTall(u) ? Infinity : feet + u.h + (isCounter(u) ? slab : 0);
 						blocked.push([s, s + u.w, top]);
 						s += u.w;
 					});
@@ -5966,7 +6548,7 @@
 
 			function drawCanvas() {
 				el("sizesBtn").hidden = ![...wallsOf(), "ceil", "top"].some(wallSize);
-				el("sizesBtn").textContent = i18n[lang][sizesShown ? "hideSizes" : "showSizes"];
+				labelButton("sizesBtn", i18n[lang][sizesShown ? "hideSizes" : "showSizes"], sizesIcon(sizesShown));
 				showViewNote(); // first, it takes room from the drawing
 				const c = el("view");
 				// Match the canvas to its on-screen size to avoid distortion
@@ -5982,6 +6564,8 @@
 				spotAt = null;
 				if (boxes.length || empty.length || hasRoom() || (mode === "2d" && outside().length))
 					spots = (mode === "3d" ? draw3D : draw2D)(ctx, c.width, c.height, boxes, empty);
+				if (mode === "3d") markOpener(ctx);
+				else hovered = -1;
 				showEmptyWalls(spots);
 			}
 
@@ -6324,6 +6908,17 @@
 						polygon(ctx, outline(x, x + LEG_SIZE, 0, y0), LEG_COLOR);
 					}
 				};
+				const drawStrip = (u, x0, x1, y) => {
+					const high = stripOf(u);
+					const corners = outline(x0, x1, y, y + high);
+					if (!isTopStrip(u)) {
+						polygon(ctx, corners, u.doorColor, lineColor(u.doorColor));
+						return;
+					}
+					const { texture, color } = WORKTOPS[getWorktop().material];
+					fillTexture(ctx, texture, corners[0], corners[1], corners[3], x1 - x0, high);
+					polygon(ctx, corners, null, lineColor(color));
+				};
 				// A diagonal cabinet shows on both of its walls: its end, hidden by
 				// the other wall, and its door seen at an angle
 				const drawCorner = ({ u, corner, gapBack, gapSide, y0, y1 }) => {
@@ -6338,10 +6933,9 @@
 						ctx.lineWidth = 1;
 						const long = u.w + (wall === "back" ? gapBack : gapSide);
 						if (y0) drawBase(u, ...stretch(0, long), y0);
-						if (stripOf(u))
-							polygon(ctx, outline(...stretch(u.d, long), y1, y1 + stripOf(u)), u.doorColor, lineColor(u.doorColor));
+						if (stripOf(u)) drawStrip(u, ...stretch(u.d, u.w), y1);
 						if (long > u.w)
-							polygon(ctx, outline(...stretch(u.w, long), y0, y1), u.doorColor, lineColor(u.doorColor));
+							polygon(ctx, outline(...stretch(u.w, long), y0, y1 + stripOf(u)), u.doorColor, lineColor(u.doorColor));
 						polygon(ctx, outline(...stretch(0, u.d), y0, y1), "#e2e8f0", "#94a3b8");
 						const [a, b] = stretch(u.d, u.w);
 						const line = lineColor(u.doorColor);
@@ -6374,8 +6968,7 @@
 					}
 					ctx.lineWidth = 1.5;
 					polygon(ctx, outline(x0, x1, y0, y1), u.color, lineColor(u.color));
-					if (stripOf(u))
-						polygon(ctx, outline(x0, x1, y1, y1 + stripOf(u)), u.doorColor, lineColor(u.doorColor));
+					if (stripOf(u)) drawStrip(u, x0, x1, y1);
 					drawFront(ctx, u, (x, y) => at(x0 + x, y0 + y));
 				});
 				worktopSlabs(boxes).forEach((slab) => {
@@ -6568,6 +7161,22 @@
 					},
 					picture: turned(panel.picture),
 					top: turned(panel.top),
+					along: panel.texture && 2,
+				};
+			}
+
+			// Moves a panel made for the back wall away from it
+			function pushPanel(panel, by) {
+				const move = ([x, y, z]) => [x, y, z + by];
+				const { handle } = panel;
+				const moved = (picture) => picture && { ...picture, corners: picture.corners.map(move) };
+				return {
+					...panel,
+					lo: move(panel.lo),
+					hi: move(panel.hi),
+					handle: handle && { ...handle, from: move(handle.from), to: move(handle.to) },
+					picture: moved(panel.picture),
+					top: moved(panel.top),
 				};
 			}
 
@@ -6632,12 +7241,20 @@
 				const strip = stripOf(u);
 				if (gapBack) add(rect(W, 0, W + gapBack, d), 0, h + strip, u.doorColor);
 				if (gapSide) add(rect(0, W, d, W + gapSide), 0, h + strip, u.doorColor);
+				const deep = stripThick(u, T);
+				const top = isTopStrip(u) && WORKTOPS[getWorktop().material];
+				const addStrip = (poly, along) => {
+					const panel = add(poly, h, strip, top ? top.color : u.doorColor);
+					if (top) Object.assign(panel, { texture: top.texture, along });
+					// a straight one is a plain box
+					if (top && square) delete panel.poly;
+				};
 				if (strip && square) {
-					add(rect(d - T, d - T, W, d), h, strip, u.doorColor);
-					add(rect(d - T, d, d, W), h, strip, u.doorColor);
+					addStrip(rect(d - deep, d - deep, W, d), 0);
+					addStrip(rect(d - deep, d, d, W), 2);
 				} else if (strip) {
-					const t = T * Math.SQRT2;
-					add([[W, d], [d, W], [d - t, W], [W, d - t]], h, strip, u.doorColor);
+					const t = deep * Math.SQRT2;
+					addStrip([[W, d], [d, W], [d - t, W], [W, d - t]]);
 				}
 				const sideY = inside ? 0 : T;
 				add(rect(W - T, b, W, d), sideY, h - 2 * sideY, u.color);
@@ -6737,7 +7354,8 @@
 				if (box.corner) return cornerPanels(box, s, isOpen);
 				if (isFree(u)) return furniturePanels(box);
 				if (wall !== "back")
-					return unitPanels({ u, x0: 0, y0, out: box.out }, s, open).map((p) => turnPanel(p, box));
+					return unitPanels({ u, x0: 0, y0, out: box.out, behind: box.behind }, s, open).map((p) => turnPanel(p, box));
+				if (box.behind) return unitPanels({ ...box, behind: 0 }, s, open).map((p) => pushPanel(p, box.behind));
 				const T = s.thick / 10;
 				const g = FRONT_GAP / 2;
 				const panels = [];
@@ -6800,7 +7418,12 @@
 				}
 
 				// On top, flush with the front of the carcass
-				if (stripOf(u)) add(0, u.h, u.d - T, u.w, stripOf(u), T, u.doorColor);
+				if (stripOf(u)) {
+					const deep = stripThick(u, T);
+					const top = isTopStrip(u) && WORKTOPS[getWorktop().material];
+					add(0, u.h, u.d - deep, u.w, stripOf(u), deep, top ? top.color : u.doorColor);
+					if (top) Object.assign(panels.at(-1), { texture: top.texture, along: 0 });
+				}
 
 				// Carcass
 				const inside = s.assembly === "inside";
@@ -6982,8 +7605,8 @@
 				return sorted;
 			}
 
-			// Faces of the last 3D drawing, the nearest ones last, and the door or
-			// drawer each one belongs to
+			// Faces of the last 3D drawing, the nearest ones last, with their unit, and
+			// the handles with the door or drawer they open
 			let drawnFaces = [];
 
 			// Door or drawer seen at a point of the page
@@ -6994,25 +7617,58 @@
 
 			const faceAt = (clientX, clientY) => drawnFaces[topFace(...onCanvas(clientX, clientY))];
 
-			// The door or drawer whose handle is there. A handle is thin, so a click
-			// up to "reach" px away counts. When two are that close, the nearest wins.
-			function partAt(clientX, clientY, reach = HANDLE_REACH.mouse) {
-				if (mode !== "3d") return;
-				const [x, y] = onCanvas(clientX, clientY);
+			// The door or drawer whose handle is there. A handle is thin, so a click in
+			// a box around it, "reach" px larger on each side, counts. When two are that
+			// close, the nearest wins.
+			const partAt = (clientX, clientY, reach) =>
+				mode === "3d" ? drawnFaces[openerAt(...onCanvas(clientX, clientY), reach)]?.part : undefined;
+
+			// Index of the handle there, or -1: nothing else opens or closes
+			function openerAt(x, y, reach = HANDLE_REACH.mouse) {
 				const top = topFace(x, y);
-				let part = drawnFaces[top]?.part;
+				let found = -1;
 				drawnFaces.forEach((item, i) => {
 					if (!item.handle || i < top) return;
 					const [[ax, ay], [bx, by]] = item.points;
-					const along = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1);
-					const k = clamp(along, 0, 1);
-					const near = [ax + k * (bx - ax), ay + k * (by - ay)];
-					const away = Math.hypot(x - near[0], y - near[1]);
+					const long = Math.hypot(bx - ax, by - ay) || 1;
+					const [ux, uy] = [(bx - ax) / long, (by - ay) / long];
+					const along = (x - ax) * ux + (y - ay) * uy;
+					const k = clamp(along, 0, long);
+					const near = [ax + k * ux, ay + k * uy];
+					const across = Math.abs((y - ay) * ux - (x - ax) * uy);
+					const away = Math.max(across, Math.abs(along - k));
 					if (away > reach || topFace(...near) > i) return; // too far, or hidden
 					reach = away;
-					part = item.part;
+					found = i;
 				});
-				return part;
+				return found;
+			}
+
+			// Under the mouse: the box to click, around the handle
+			let hoverAt = null; // place of the mouse on the canvas
+			let hovered = -1; // what was marked there
+			function markOpener(ctx) {
+				hovered = hoverAt && !printing ? openerAt(...hoverAt) : -1;
+				if (hovered < 0) return;
+				const [[ax, ay], [bx, by]] = drawnFaces[hovered].points;
+				const long = Math.hypot(bx - ax, by - ay);
+				const reach = HANDLE_REACH.mouse;
+				ctx.save();
+				ctx.lineWidth = 2;
+				ctx.lineJoin = "round";
+				ctx.translate(ax, ay);
+				ctx.rotate(Math.atan2(by - ay, bx - ax));
+				polygon(
+					ctx,
+					[[-reach, -reach], [long + reach, -reach], [long + reach, reach], [-reach, reach]],
+					HELD_FILL,
+					HELD_COLOR,
+				);
+				ctx.restore();
+			}
+			function hover(e) {
+				hoverAt = e && mode === "3d" && e.pointerType !== "touch" ? onCanvas(e.clientX, e.clientY) : null;
+				if ((hoverAt ? openerAt(...hoverAt) : -1) !== hovered) drawCanvas();
 			}
 
 			// Index of the face drawn last at a point of the canvas, or -1
@@ -7124,7 +7780,7 @@
 												pose.turn(towardOn(area.wall)),
 												{ clearPane: true },
 											);
-											drawnFaces.push({ points: leafFace(a, n, at), alu: a, part });
+											drawnFaces.push({ points: leafFace(a, n, at), alu: a });
 											if (points) drawnFaces.push({ points, part, handle: true });
 										},
 									};
@@ -7261,15 +7917,15 @@
 					[[0, 1, 5, 4], [0, -1, 0], 0.45],
 				].filter(([, normal]) => turn(...normal)[2] > 0.001);
 
-				const drawPrism = ({ poly, lo, hi, color, texture, unit }, part) => {
+				const drawPrism = ({ poly, lo, hi, color, texture, unit }) => {
 					// corners of the footprint in a known order around it
 					const turnOf = poly.reduce((sum, [x, z], i) => {
 						const [nx, nz] = poly[(i + 1) % poly.length];
 						return sum + x * nz - nx * z;
 					}, 0);
 					const floor = turnOf > 0 ? poly : [...poly].reverse();
-					const face = (points, shade) => {
-						drawnFaces.push({ points, part, unit });
+					const face = (points, shade, len) => {
+						drawnFaces.push({ points, unit });
 						ctx.lineWidth = 1;
 						polygon(ctx, points, color);
 						if (texture) {
@@ -7277,7 +7933,8 @@
 							ctx.beginPath();
 							points.forEach((p) => ctx.lineTo(...p));
 							ctx.clip();
-							fillTexture(
+							if (len) fillTexture(ctx, texture, points[3], points[2], points[0], len, hi[1] - lo[1]);
+							else fillTexture(
 								ctx,
 								texture,
 								project(lo[0], hi[1], lo[2]),
@@ -7298,6 +7955,7 @@
 						face(
 							[project(x, lo[1], z), project(nx, lo[1], nz), project(nx, hi[1], nz), project(x, hi[1], z)],
 							normal[2] > 0 ? 0.22 * Math.abs(normal[0]) : 0.35,
+							len,
 						);
 					});
 					if (toward[1] > 0.001) face(floor.map(([x, z]) => project(x, hi[1], z)), 0.08);
@@ -7305,20 +7963,22 @@
 				};
 				const handleShows = (handle) => turn(...handle.normal)[2] > 0.001;
 				const drawHandle = (handle, part) => {
-					if (!handle || !handleShows(handle)) return;
+					if (!handle) return;
+					// an open door seen from its back shows where its handle is
+					const shows = handleShows(handle);
+					if (!shows && !(part && isPartOpen(part.u, part.key))) return;
 					const points = [project(...handle.from), project(...handle.to)];
+					ctx.save();
+					if (!shows) ctx.globalAlpha = 0.5;
 					strokeLine(ctx, points, HANDLE_COLOR, 3);
+					ctx.restore();
 					if (part) drawnFaces.push({ points, part, handle: true });
 				};
-				// Handles open and close. An open door seen from its back hides its
-				// handle, so there the whole door closes it.
-				const clickable = ({ part, handle }) =>
-					part && handle && !handleShows(handle) && isPartOpen(part.u, part.key) ? part : undefined;
 				sortByDepth(panels, toward).forEach((panel) => {
 					if (panel.draw) return panel.draw();
 					const { lo, hi, color, handle, picture, texture, along, part, planned, unit } = panel;
 					if (panel.poly) {
-						drawPrism(panel, clickable(panel));
+						drawPrism(panel);
 						drawHandle(handle, part);
 						return;
 					}
@@ -7339,7 +7999,7 @@
 							strokeLine(ctx, [...points, points[0]], "#64748b", 1, [6, 4]);
 							return;
 						}
-						drawnFaces.push({ points, part: clickable(panel), unit });
+						drawnFaces.push({ points, unit });
 						ctx.lineWidth = 1;
 						polygon(ctx, points, color);
 						// length of the side between two corners, in cm
@@ -7440,16 +8100,16 @@
 				const [px, py] = pixelsPerCm[box.wall];
 				// a wall seen from its end would make the unit run away
 				const long = Math.max(px * px + py * py, 0.15);
-				held = { u, x, y, spot: u.spot, s0: box.s0, want: box.s0, px: px / long, py: py / long, before: units, at: getWorktop().at };
+				held = { u, x, y, spots: new Map(units.map((v) => [v, v.spot])), row: rowPlaces(u), s0: box.s0, want: box.s0, px: px / long, py: py / long, before: units, at: getWorktop().at };
 			}
 
 			// Saves where a unit alone at its level stands. On the side walls it is the
 			// end that stays when others are added, as they go towards the corner.
-			function putAt(u, s0) {
+			function putAt(u, s0, w = u.w) {
 				const [wall, level] = [wallOf(u), levelOf(u)];
 				const end = wall === "left" || (wall === "right" && fromEnd(wall));
 				const { at } = getWorktop();
-				const place = { pos: round1(end ? s0 + u.w : s0), end };
+				const place = { pos: round1(end ? s0 + w : s0), end };
 				currentClient().worktop = { ...getWorktop(), at: { ...at, [wall]: { ...at?.[wall], [level]: place } } };
 			}
 
@@ -7464,7 +8124,114 @@
 				const snap = [first, last, (first + last) / 2, ...edges]
 					.filter((s) => s >= first && s <= last && near(s) <= SNAP)
 					.sort((a, b) => near(a) - near(b))[0];
+				if (!openingsOn(wallOf(u)).length) u.spot = undefined;
 				putAt(u, snap ?? clamp(Math.round(want), first, last));
+			}
+
+			// Where the units of a row start, and how far they can go on a wall
+			// whose length is known
+			function rowPlaces(u) {
+				const boxes = layoutUnits();
+				const row = rowOf(u);
+				return {
+					range: openingsOn(wallOf(u)).length ? undefined : boxes.slides[wallOf(u)]?.range[levelOf(u)],
+					places: boxes
+						.filter((b) => row.includes(b.u))
+						.map((b) => ({ u: b.u, s: b.s0 }))
+						.sort((a, b) => a.s - b.s),
+					// of those above or below, to line up with
+					edges: boxes
+						.filter((b) => b.wall === wallOf(u) && !b.corner && !isOnTop(b.u))
+						.filter((b) => b.u.type !== "hood" && levelOf(b.u) !== levelOf(u))
+						.flatMap((b) => [b.s0, b.s1 - u.w]),
+				};
+			}
+
+			// Gives each unit of a row its own place, and the same order in the list
+			function setPlaces(places) {
+				const wall = wallOf(places[0].u);
+				const next = places.map((p) => p.u);
+				const row = new Set(next);
+				if (wall === "left") next.reverse();
+				units = units.map((v) => (row.has(v) ? next.shift() : v));
+				places.forEach((p) => (p.u.spot = { wall, s: p.s }));
+			}
+
+			const arePlaced = (places) => {
+				const boxes = layoutUnits();
+				return places.every((p) => Math.abs(boxes.find((b) => b.u === p.u).s0 - p.s) < 0.11);
+			};
+
+			// The unit goes where it is asked to, in any free room of its wall. The others
+			// stay, or make room for it when it is dropped among them.
+			function standAt(u, wanted, { range: [from, to], places, edges }) {
+				const others = places.filter((p) => p.u !== u);
+				const old = places.find((p) => p.u === u).s;
+				const near = (list) => {
+					const off = (s) => Math.abs(s - wanted);
+					return list.filter((s) => off(s) <= SNAP).sort((a, b) => off(a) - off(b))[0];
+				};
+				const sides = [from, to - u.w, ...others.flatMap((p) => [p.s - u.w, p.s + p.u.w])];
+				const want = near(sides) ?? near(edges) ?? Math.round(wanted);
+				const choices = [];
+				const add = (s, before, after) => {
+					const all = [...before, { u, s: round1(s) }, ...after];
+					const last = all.at(-1);
+					if (all[0].s < from - 0.05 || last.s + last.u.w > to + 0.05) return;
+					const pushed = [...before, ...after].reduce((sum, p, i) => sum + Math.abs(p.s - others[i].s), 0);
+					choices.push({ all, off: Math.abs(s - want), pushed });
+				};
+				// out of the way, one after the other
+				const toLeft = (list, end) =>
+					list.reduceRight((done, p) => {
+						const s = round1(Math.min(p.s, (done[0]?.s ?? end) - p.u.w));
+						return [{ ...p, s }, ...done];
+					}, []);
+				const toRight = (list, start) => {
+					let next = start;
+					return list.map((p) => {
+						const s = round1(Math.max(p.s, next));
+						next = s + p.u.w;
+						return { ...p, s };
+					});
+				};
+				for (let i = 0; i <= others.length; i++) {
+					const [before, after] = [others.slice(0, i), others.slice(i)];
+					const start = i ? before.at(-1).s + before.at(-1).u.w : from;
+					const end = after.length ? after[0].s : to;
+					if (end - start >= u.w - 0.05) add(clamp(want, start, Math.max(start, end - u.w)), before, after);
+					else {
+						add(start, before, toRight(after, start + u.w));
+						add(end - u.w, toLeft(before, end - u.w), after);
+					}
+					// past the one beside, which goes back to the room left
+					if (i && before.at(-1).s > old) add(start - u.w, toLeft(before, start - u.w), after);
+					if (after.length && after[0].s < old) add(end, before, toRight(after, end + u.w));
+				}
+				choices.sort((a, b) => a.off - b.off || a.pushed - b.pushed);
+				const now = units;
+				const spots = places.map((p) => p.u.spot);
+				for (const { all } of choices) {
+					setPlaces(all);
+					// corners, columns and wall units may leave less room
+					if (arePlaced(all)) return;
+				}
+				units = now;
+				places.forEach((p, i) => (p.u.spot = spots[i]));
+			}
+
+			// Units that touch again are one row, which follows its wall as before
+			function joinRow(u) {
+				const { places } = rowPlaces(u);
+				setPlaces(places);
+				if (places.some((p, i) => i && Math.abs(p.s - places[i - 1].s - places[i - 1].u.w) > 0.11)) return;
+				places.forEach((p) => (p.u.spot = undefined));
+				if (arePlaced(places)) return;
+				const { at } = getWorktop();
+				putAt(u, places[0].s, places.reduce((sum, p) => sum + p.u.w, 0));
+				if (arePlaced(places)) return;
+				currentClient().worktop = { ...getWorktop(), at };
+				setPlaces(places);
 			}
 
 			// On a wall with doors or windows, the units of a row can stand apart. They
@@ -7533,6 +8300,10 @@
 					if (range) slideTo(u, held.want, range);
 					return;
 				}
+				if (held.row.range) {
+					standAt(u, held.want, held.row);
+					return;
+				}
 				const others = row.filter((v) => v !== u);
 				const now = units;
 				const ordered = (at) => {
@@ -7554,14 +8325,16 @@
 			function endMove(keep) {
 				if (heldAlu) endAluMove(keep);
 				if (!held) return;
-				const { u, s0, before, at, spot } = held;
+				const { u, s0, before, at, spots, row } = held;
 				const now = layoutUnits().find((b) => b.u === u).s0;
 				const changed = units.some((v, i) => v !== before[i]) || Math.abs(now - s0) > 0.05;
 				held = null;
 				if (!keep) units = before;
-				if (!keep || !changed) u.spot = spot;
+				const alone = rowOf(u).length === 1;
+				if (!keep || !changed) spots.forEach((spot, v) => (v.spot = spot));
+				else if (row.range && !alone) joinRow(u);
 				else if (u.spot) u.spot = { ...u.spot, s: now };
-				if (getWorktop().at !== at) {
+				if (alone && getWorktop().at !== at) {
 					if (keep && changed) putAt(u, now); // where it really is
 					else currentClient().worktop = { ...getWorktop(), at };
 				}
@@ -7579,7 +8352,7 @@
 				if (!held) return;
 				const row = rowOf(held.u);
 				const box = boxes.find((b) => b.u === held.u);
-				if (row.length === 1 || openingsOn(box.wall).length) return box;
+				if (row.length === 1 || held.row.range || openingsOn(box.wall).length) return box;
 				const inRow = boxes.filter((b) => row.includes(b.u));
 				const first = Math.min(...inRow.map((b) => b.s0));
 				const last = Math.max(...inRow.map((b) => b.s1)) - held.u.w;
@@ -7694,7 +8467,7 @@
 			// In 2D, drag to pan. Wheel or pinch: zoom. Double click: whole view again.
 			const viewCanvas = document.getElementById("view");
 			const pointers = new Map();
-			const HANDLE_REACH = { mouse: 8, touch: 16 }; // px around a handle
+			const HANDLE_REACH = { mouse: 14, touch: 20 }; // px around a handle
 			const CLICK_MOVE = 5; // px a finger or the mouse may move during a click
 			let press = null; // start of a possible click
 			let grabbed = null; // unit under the pointer when it was pressed
@@ -7747,6 +8520,7 @@
 			viewCanvas.addEventListener("pointermove", (e) => {
 				const prev = pointers.get(e.pointerId);
 				if (!prev) {
+					hover(e);
 					viewCanvas.style.cursor = partAt(e.clientX, e.clientY)
 						? "pointer"
 						: movableAt(e.clientX, e.clientY) || slides(faceAt(e.clientX, e.clientY)?.alu)
@@ -7758,6 +8532,7 @@
 				if (tapped && Math.hypot(now.x - tapped.x, now.y - tapped.y) >= CLICK_MOVE) tapped = null;
 				if (press && Math.hypot(now.x - press.x, now.y - press.y) < CLICK_MOVE) return;
 				press = null;
+				hoverAt = null;
 				if (grabbed) {
 					const { unit, alu, x, y } = grabbed;
 					if (!held && !heldAlu && Math.hypot(now.x - x, now.y - y) < CLICK_MOVE) return;
@@ -7825,6 +8600,8 @@
 				}),
 			);
 
+			viewCanvas.addEventListener("pointerleave", () => hover(null));
+
 			viewCanvas.addEventListener(
 				"wheel",
 				(e) => {
@@ -7872,6 +8649,7 @@
 				// back to the value in use when the field is left empty or invalid
 				input.addEventListener("change", () => (input.value = getWorktop()[key]));
 			});
+			buildPicks();
 			applyLang();
 			setMode(mode);
 

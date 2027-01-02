@@ -18,7 +18,7 @@ Here, you change the cabinet and everything else follows: the drawing, the piece
 
 Pick a straight, L or U-shaped kitchen, then a worktop: wood, laminate, marble, granite, quartz or stainless steel. For an L or a U, you can put a cabinet in each corner: a diagonal one, or a normal closed one that follows the L. A corner stays empty, with no worktop over it, until you add a cabinet there.
 
-If you know the length of the walls, the height of the ceiling and the height of the worktop, type them in. The app then shows how much room is left on each wall, warns you when the units don't fit, and gives new base cabinets the right height. Wall cabinets go up to the ceiling. The worktop shows see-through where there are no units yet, and only counts once there are. Units start from the far end of the side walls and from the middle of the back wall, or from the corner cabinet if there is one.
+If you know the length of the walls, the height of the ceiling and the height of the worktop, type them in. The app then shows how much room is left on each wall, warns you when the units don't fit, and gives new base cabinets the right height. You can also type the depth of the worktop. Without it, the worktop follows the cabinets, with the overhang you choose. Wall cabinets go up to the ceiling. The worktop shows see-through where there are no units yet, and only counts once there are. Units start from the far end of the side walls and from the middle of the back wall, or from the corner cabinet if there is one.
 
 The client, the kitchen section, the form to add something, the list of what you added and the prices section fold into one line each. Click the line to open them. Problems still show when they are closed. The cutting list, the cutting plans and the cost details fold too, and are always printed in full. Every section stays open or closed the next time you open the app. On a computer, the preview stays on screen while you scroll through the form.
 
@@ -51,7 +51,7 @@ Doors and windows for other rooms stay outside of the kitchen. They are drawn ne
 
 ### Look at it before you cut it
 
-Drag a unit along its wall, in 2D or 3D, to swap it with the ones next to it. It snaps into place when you let go, and corner cabinets stay put. A unit that is alone on a wall goes wherever you drag it, once you have typed the length of that wall. Click a unit to see which one it is: its card in the list and its number light up for three seconds. It works the other way too: click a card to see its unit on the drawing. Zoom with the mouse wheel or two fingers, in 2D and 3D, and double-click to see everything again. To open or close a door or a drawer in 3D, click its handle.
+Drag a unit along its wall, in 2D or 3D, to swap it with the ones next to it. It snaps into place when you let go, and corner cabinets stay put. Once you have typed the length of a wall, you can also drag a unit to any free room on it, away from the others or past the first one. Bring it back against them and they are one row again. Click a unit to see which one it is: its card in the list and its number light up for three seconds. It works the other way too: click a card to see its unit on the drawing. Zoom with the mouse wheel or two fingers, in 2D and 3D, and double-click to see everything again. To open or close a door or a drawer in 3D, click its handle.
 
 Turn the kitchen around in 3D, zoom in, and open the doors and drawers. If two of them would hit each other in a corner, the app tells you which ones.
 
@@ -61,11 +61,13 @@ The 2D view shows each wall from the front, with the usual dashed lines for the 
 
 ![Front view of the left and back walls](docs/screenshots/2d.png)
 
-The app also spots cabinets that don't reach the worktop, for example next to a dishwasher. You can make them taller in one click, or close the gap with an MDF strip.
+The app also spots cabinets that don't reach the worktop, for example next to a dishwasher. It tells you how much space there is. You can make them taller in one click, or close the gap with a strip, in MDF or in the same material as the worktop. A worktop strip is counted in the meters of worktop, as a part of a 60 cm wide one.
+
+Units that are less deep than the worktop stand at the front of it, so that all the fronts are in line. The app shows the space left behind each one, and can make the cabinets deeper in one click. Appliances keep their size. These notes have their own section, which only appears when something needs adjusting. Height and depth can be adjusted there for all the cabinets at once, or for a single one from its card, and undone.
 
 ### Get the cutting list and the board layout
 
-Every piece is listed with its size and quantity, then placed on 280 × 207 cm boards, grouped by thickness and colour. The layout uses only straight cuts from edge to edge, as on a panel saw, and allows for the width of the blade.
+Every piece is listed with its size and quantity, then placed on boards, grouped by thickness and colour. The boards are 280 × 207 cm, unless you type another size in the materials and prices. The thin ones of 3 and 4 mm have their own size. The layout uses only straight cuts from edge to edge, as on a panel saw, and allows for the width of the blade.
 
 ![Pieces laid out on two MDF boards, 91% and 95% used](docs/screenshots/cutting-plan.png)
 
