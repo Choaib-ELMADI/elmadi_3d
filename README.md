@@ -37,9 +37,15 @@ There are base, wall, tall and corner cabinets. For each one you choose:
 - the height of the legs, visible or hidden behind a plinth
 - one colour for the body and another for the fronts
 
-Fridges, cookers, ovens, stoves, sinks, dishwashers, washing machines, hoods, microwaves, TVs, tables and chairs come in standard sizes that you can change. They take their place in the drawing but are left out of the cutting list and the cost, since you don't build them.
+Fridges, ovens, stoves, sinks, dishwashers, washing machines, hoods, microwaves, TVs, tables and chairs come in standard sizes that you can change. They take their place in the drawing but are left out of the cutting list and the cost, since you don't build them.
 
-Some of them, such as a fridge, an oven or a TV, can stand on a small MDF holder. You choose its height and color, and it is counted like the cabinets.
+Each one goes where it belongs:
+
+- **Fridges** stand at the end of the worktop, never in the middle of it. With side walls, they go at the far end of one of them.
+- **Dishwashers, washing machines and ovens** go under the worktop, in an MDF box. Type the size of the appliance and the app works out the box. It can stand on the floor, stand on legs, or sit against the worktop with its sides down to the floor. The box is cut and counted like a cabinet.
+- **Microwaves** stand on the worktop, over the cabinet you choose.
+
+A fridge, a microwave or a TV can also stand on a small MDF holder. You choose its height and color, and it is counted too.
 
 ### Add the aluminium doors and windows
 
