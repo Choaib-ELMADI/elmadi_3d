@@ -49,7 +49,7 @@ A fridge, a microwave or a TV can also stand on a small MDF holder. You choose i
 
 ### Add the aluminium doors and windows
 
-Choose a door or a window, its bar, its size, and the wall it goes on. Any of the four walls will do, even one without cabinets. If you use the front wall, you can type how far it is from the back wall. The side walls then go on to it, so a window can be past the cabinets. It is drawn in that wall, in 2D and 3D. In 3D it is built from the real shape of its bars, with the glass in the groove, the handles and the hinges. Choose whether it opens into the kitchen or outwards, then click its handle to open or close it. If a cabinet is in the way, it stays closed and the app says which one. Type how far it is from the corner and from the floor, or leave the place empty and the app finds one. You can then drag it along the wall, and lock it from the list once it is in the right place.
+Choose a door or a window, its bar, its size, and the wall it goes on. Any of the four walls will do, even one without cabinets. If you use the front wall, you can type how far it is from the back wall. The side walls then go on to it, so a window can be past the cabinets. It is drawn in that wall, in 2D and 3D. In 3D it is built from the real shape of its bars, with the glass in the groove, the handles and the hinges. Choose whether it opens into the kitchen or outwards, then click its handle to open or close it, from either side of the wall. If a cabinet is in the way, it stays closed and the app says which one. Type how far it is from the corner and from the floor, or leave the place empty and the app finds one. You can then drag it along the wall, and lock it from the list once it is in the right place.
 
 The units make room for it: cabinets and the worktop stop at a door, and wall cabinets leave a window free. If there isn't enough room, the app shows it in red.
 
@@ -63,7 +63,7 @@ Turn the kitchen around in 3D, zoom in, and open the doors and drawers. If two o
 
 ![The same kitchen in 3D with its doors and drawers open](docs/screenshots/3d-open.png)
 
-The 2D view shows each wall from the front, with the usual dashed lines for the door openings. A button on the drawing hides the measurements, in 2D and 3D, or brings them back.
+The 2D view shows each wall from the front, with the usual dashed lines for the door openings. A button on the drawing, in 2D and 3D, hides the measurements, then the walls too, then shows everything again. With the walls hidden you see the finished design: nothing can be dragged by mistake, but you can still turn it, zoom, and open the doors.
 
 ![Front view of the left and back walls](docs/screenshots/2d.png)
 
@@ -87,7 +87,7 @@ The estimate covers boards, edge banding, hinges, slides, handles, legs and the 
 
 ### Keep every design
 
-Give each design the name of a client or a project. It is saved by itself after every change, and is still there after you print, reload the page or close the browser. The app shows when it was last changed, and warns you if the browser could not save it. Pick another design from the list, or start a new one.
+Give each design two names: the client or project it is for, and its own, so one client can have several designs. It is saved by itself after every change, and is still there after you print, reload the page or close the browser. The app shows when it was last changed, and warns you if the browser could not save it. Pick another design from the list, or start a new one. Two designs cannot have the same names: the app warns you, then opens the one you already have or gives the new one a number. You can save the open design to a file, and open it again on this computer or a different one. Files are named `client_or_project__design__date_time`, and so is the PDF when you print. Opening a file only adds to your designs: it never replaces or deletes those you have.
 
 When you print or save as PDF, the name and the date appear at the top, with a line to write the name by hand if you haven't typed it. The 2D view, the 3D view and a drawing of each aluminium door or window are all printed, whichever view is on the screen.
 
@@ -111,7 +111,7 @@ Then open `http://localhost:8000`. The Live Server extension for VS Code works j
 
 ## Good to know
 
-- **Your data stays in your browser.** There is no account and no server. It also means that clearing the browser's data erases your designs, and that they don't follow you to another browser, device or address.
+- **Your data stays in your browser.** There is no account and no server. It also means that clearing the browser's data erases your designs, and that they don't follow you to another browser, device or address. Save them to a file from time to time.
 - **Check the measurements before you cut.** The app does the arithmetic, but you know your walls, your hardware and your saw.
 - **Some things are simplified.** Diagonal worktop joints are drawn in a basic way, and the special hinges of corner cabinets are priced like ordinary ones.
 

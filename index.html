@@ -954,8 +954,9 @@
 						<div><bdi id="clientSum"></bdi></div>
 						<div id="saveError" class="error" role="alert" hidden></div>
 					</summary>
+					<p id="savedNote" class="unit-note" style="margin: 0 0 8px"></p>
 					<div class="row two">
-						<div>
+						<div style="grid-column: 1 / -1">
 							<label id="lblClient" for="client"></label>
 							<select id="client" onchange="openClient(+this.value)"></select>
 						</div>
@@ -963,10 +964,20 @@
 							<label id="lblClientName" for="clientName"></label>
 							<input id="clientName" type="text" dir="auto" maxlength="80" autocomplete="off" oninput="renameClient(this.value)" />
 						</div>
+						<div>
+							<label id="lblDesignName" for="designName"></label>
+							<input id="designName" type="text" dir="auto" maxlength="80" autocomplete="off" oninput="renameDesign(this.value)" />
+						</div>
+						<p id="nameNote" class="unit-note" role="status" style="margin: 0; grid-column: 1 / -1" hidden></p>
 						<button onclick="newClient()" id="newClientBtn"></button>
 						<button class="danger" onclick="deleteClient()" id="delClientBtn"></button>
 					</div>
-					<p id="savedNote" class="unit-note" style="margin: 8px 0 0"></p>
+					<div class="row two" style="margin: 10px 0 0">
+						<button onclick="exportDesign()" id="exportBtn" class="secondary"></button>
+						<button onclick="el('importFile').click()" id="importBtn" class="secondary"></button>
+					</div>
+					<input id="importFile" type="file" accept=".json,application/json" hidden onchange="importDesigns(this.files[0]); this.value = ''" />
+					<p id="fileNote" class="unit-note" role="status" style="margin: 8px 0 0" hidden></p>
 					</details>
 				</div>
 				<div id="worktopBox" class="box">
@@ -1543,6 +1554,7 @@
 			let mode = savedView.mode === "3d" ? "3d" : "2d";
 			let doorsOpen = savedView.doorsOpen === true;
 			let sizesShown = savedView.sizesShown !== false; // measurements on the drawing
+			let wallsShown = sizesShown || savedView.wallsShown !== false; // and the walls behind the units
 			const folds = [...document.querySelectorAll(".fold")]; // sections that open and close
 			let rotY = 0.45,
 				rotX = 0.35,
@@ -1884,13 +1896,28 @@
 					lblClient: "اختر التصميم",
 					lblClientName: "اسم العميل أو المشروع",
 					namePlaceholder: "مثال: محمد العلوي",
+					lblDesignName: "اسم التصميم",
+					designPlaceholder: "مثال: مطبخ الطابق الأول",
 					noName: "تصميم بدون اسم",
+					noClient: "بدون عميل",
+					designWord: "تصميم",
+					sameName: "يوجد تصميم آخر بهذا الاسم.",
+					sameOpened: "هذا التصميم موجود من قبل، لذلك تم فتحه.",
+					sameNumbered: "يوجد تصميم آخر بهذا الاسم. أصبح اسم هذا التصميم:",
 					newClientBtn: "+ تصميم جديد",
 					delClientBtn: "حذف التصميم",
 					confirmDelete: "هل تريد حذف هذا التصميم وكل وحداته؟",
 					prClient: "العميل / المشروع:",
 					savedNote: "محفوظ في هذا المتصفح. آخر تعديل:",
 					autoSaved: "يُحفظ التصميم تلقائياً في هذا المتصفح.",
+					exportBtn: "حفظ هذا التصميم في ملف",
+					importBtn: "فتح من ملف",
+					exported: "تم حفظ التصميم في ملف.",
+					nothingToExport: "هذا التصميم فارغ، لا يوجد ما يُحفظ.",
+					imported: "تمت إضافة التصاميم. عددها:",
+					nothingNew: "كل تصاميم هذا الملف موجودة هنا.",
+					badFile: "هذا الملف ليس من ELMADI 3D أو أنه تالف. لم يتغير أي شيء.",
+					fromFile: "من الملف",
 					saveError: "لم يُحفظ آخر تعديل: المتصفح يرفض الحفظ أو ذاكرته ممتلئة. اطبع التصميم قبل إغلاق الصفحة.",
 					prDate: "التاريخ:",
 					printBtn: "طباعة",
@@ -2098,7 +2125,8 @@
 						down: "تفتح للأسفل",
 						sliding: "منزلقة",
 					},
-					showSizes: "إظهار القياسات",
+					showSizes: "إظهار الكل",
+					hideWalls: "إخفاء الجدران أيضاً",
 					hideSizes: "إخفاء القياسات",
 					openDoors: "فتح الأبواب والأدراج",
 					closeDoors: "إغلاق الأبواب والأدراج",
@@ -2237,15 +2265,30 @@
 					langBtn: "العربية",
 					clientTitle: "Client ou projet",
 					lblClient: "Choisir un design",
-					lblClientName: "Nom du client ou du projet",
+					lblClientName: "Nom du client / projet",
 					namePlaceholder: "Ex. : Mohammed Alaoui",
+					lblDesignName: "Nom du design",
+					designPlaceholder: "Ex. : Cuisine 1er étage",
 					noName: "Design sans nom",
+					noClient: "Sans client",
+					designWord: "Design",
+					sameName: "Un autre design porte déjà ce nom.",
+					sameOpened: "Ce design existe déjà : il a été ouvert.",
+					sameNumbered: "Un autre design porte déjà ce nom. Celui-ci s'appelle maintenant :",
 					newClientBtn: "+ Nouveau design",
 					delClientBtn: "Supprimer le design",
 					confirmDelete: "Supprimer ce design et tous ses caissons ?",
 					prClient: "Client / projet :",
 					savedNote: "Enregistré dans ce navigateur. Dernière modification :",
 					autoSaved: "Le design s'enregistre tout seul dans ce navigateur.",
+					exportBtn: "Enregistrer ce design dans un fichier",
+					importBtn: "Ouvrir depuis un fichier",
+					exported: "Design enregistré dans un fichier.",
+					nothingToExport: "Ce design est vide : rien à enregistrer.",
+					imported: "Designs ajoutés :",
+					nothingNew: "Tous les designs de ce fichier sont déjà ici.",
+					badFile: "Ce fichier ne vient pas d'ELMADI 3D ou est abîmé. Rien n'a changé.",
+					fromFile: "du fichier",
 					saveError: "Dernière modification non enregistrée : le navigateur refuse ou sa mémoire est pleine. Imprimez le design avant de fermer la page.",
 					prDate: "Date :",
 					printBtn: "Imprimer",
@@ -2453,7 +2496,8 @@
 						down: "Vers le bas (abattante)",
 						sliding: "Coulissante",
 					},
-					showSizes: "Afficher les mesures",
+					showSizes: "Tout afficher",
+					hideWalls: "Masquer aussi les murs",
 					hideSizes: "Masquer les mesures",
 					openDoors: "Ouvrir portes et tiroirs",
 					closeDoors: "Fermer portes et tiroirs",
@@ -3425,7 +3469,9 @@
 			function adjustHeights(id) {
 				const level = bestLevel();
 				const short = shortUnits().filter((u) => !id || u.id === id);
+				const all = !id || beforeHeights?.all;
 				beforeHeights = new Map([...short.map((u) => [u.id, u.h]), ...(beforeHeights ?? [])]);
+				beforeHeights.all = all; // one by one, each is undone from its card only
 				short.forEach((u) => (u.h = round1(level - feetOf(u))));
 				saveAndRender();
 			}
@@ -3456,7 +3502,9 @@
 			let beforeDepths = null; // id -> depth and width, to undo the last adjustment
 			function adjustDepths(id) {
 				const shallow = shallowUnits().filter(({ u }) => !id || u.id === id);
+				const all = !id || beforeDepths?.all;
 				beforeDepths = new Map([...shallow.map(({ u }) => [u.id, { d: u.d, w: u.w }]), ...(beforeDepths ?? [])]);
+				beforeDepths.all = all;
 				shallow.forEach(({ u, gap }) => {
 					u.d = round1(u.d + gap);
 					// a corner cabinet keeps its door
@@ -3528,7 +3576,8 @@
 				el("tallHint").innerHTML = `<div>${t.tallHint} ${ltr(topOver())} ${t.cm}</div><div>${gapList(t.tooTallHint, gaps)}</div>`;
 			}
 
-			// The section of the units to adjust. It stays while this can be undone.
+			// The section of the units to adjust. It stays while what
+			// was done to all at once can be undone.
 			function showFits() {
 				showTall();
 				showHeights();
@@ -3542,9 +3591,9 @@
 			function showDepths() {
 				const t = i18n[lang];
 				const shallow = shallowUnits();
-				el("depthBox").hidden = !shallow.length && !beforeDepths;
+				el("depthBox").hidden = !shallow.length && !beforeDepths?.all;
 				el("depthBtn").hidden = el("depthHint").hidden = !shallow.length;
-				el("undoDepthBtn").hidden = !beforeDepths;
+				el("undoDepthBtn").hidden = !beforeDepths?.all;
 				el("depthBtn").disabled = el("undoDepthBtn").disabled = isEditing();
 				const gaps = new Map();
 				shallow.forEach(({ u, gap }) => gaps.set(gap, [...(gaps.get(gap) ?? []), u]));
@@ -3562,9 +3611,9 @@
 
 			function showHeights() {
 				const short = shortUnits().length > 0;
-				el("heightBox").hidden = !short && !beforeHeights;
+				el("heightBox").hidden = !short && !beforeHeights?.all;
 				el("heightBtn").hidden = el("heightHint").hidden = !short;
-				el("undoHeightBtn").hidden = !beforeHeights;
+				el("undoHeightBtn").hidden = !beforeHeights?.all;
 				el("heightBtn").disabled = el("undoHeightBtn").disabled = isEditing();
 				const t = i18n[lang];
 				const level = bestLevel();
@@ -3715,7 +3764,7 @@
 				const two = (n) => String(n).padStart(2, "0");
 				el("savedNote").hidden = !el("saveError").hidden;
 				el("savedNote").textContent = when
-					? `${t.savedNote} ${ltr(`${two(when.getDate())}/${two(when.getMonth() + 1)}/${when.getFullYear()} ${two(when.getHours())}:${two(when.getMinutes())}`)}`
+					? `${t.savedNote} ${ltr(`${two(when.getDate())}/${two(when.getMonth() + 1)}/${when.getFullYear()} ${two(when.getHours())}:${two(when.getMinutes())}:${two(when.getSeconds())}`)}`
 					: t.autoSaved;
 			}
 
@@ -3743,16 +3792,19 @@
 				render();
 			});
 
-			// Refreshes the client list, the name field and the printed header
+			// A client or a project can have several designs, each with its own name
+			const labelOf = (c) => [c.name, c.design ?? ""].map((s) => s.trim()).filter(Boolean).join(" - ");
+
+			// Refreshes the client list, the name fields and the printed header
 			function showClient() {
 				const t = i18n[lang];
 				const client = currentClient();
-				const name = client.name.trim();
+				const name = labelOf(client);
 				el("client").replaceChildren(
 					...clients.list.map(
 						(c, i) =>
 							new Option(
-								c.name.trim() || `${t.noName} ${i + 1}`,
+								labelOf(c) || `${t.noName} ${i + 1}`,
 								c.id,
 								false,
 								c === client,
@@ -3765,6 +3817,8 @@
 				if (el("clientName").value !== client.name)
 					el("clientName").value = client.name;
 				el("clientName").placeholder = t.namePlaceholder;
+				if (el("designName").value !== (client.design ?? "")) el("designName").value = client.design ?? "";
+				el("designName").placeholder = t.designPlaceholder;
 
 				el("printName").textContent = name;
 				const now = new Date();
@@ -3773,11 +3827,13 @@
 					`${two(now.getDate())}/${two(now.getMonth() + 1)}/${now.getFullYear()}`,
 				);
 				// Browsers suggest the page title as the PDF file name
-				document.title = name ? `${name} - ELMADI 3D` : t.pageTitle;
+				document.title = printing ? designFile() : name ? `${name} - ELMADI 3D` : t.pageTitle;
 			}
 
 			function openClient(id) {
 				clients.current = id;
+				showFileNote("");
+				showNote("nameNote", "");
 				editingAlu = null;
 				beforeHeights = beforeDepths = beforeTop = null;
 				flipped.clear();
@@ -3794,11 +3850,53 @@
 				currentClient().name = name;
 				saveClients();
 				showClient();
+				warnTwin();
+			}
+
+			function renameDesign(name) {
+				currentClient().design = name;
+				saveClients();
+				showClient();
+				warnTwin();
+			}
+
+			// Another design with the same names, whatever the capitals and the spaces
+			const sameText = (c) => labelOf(c).replace(/\s+/g, " ").toLowerCase();
+			const twinOf = (c, list = clients.list) =>
+				sameText(c) ? list.find((other) => other !== c && sameText(other) === sameText(c)) : undefined;
+			const warnTwin = () => showNote("nameNote", twinOf(currentClient()) ? i18n[lang].sameName : "", true, true);
+
+			// Adds a number to the name of a design until no other has it
+			function numberTwin(c, list = clients.list) {
+				const base = (c.design ?? "").trim().replace(/ \(\d+\)$/, "");
+				for (let n = 2; twinOf(c, list); n++)
+					c.design = base ? `${base.slice(0, 72)} (${n})` : `${i18n[lang].designWord} ${n}`;
+			}
+
+			// Once the names are typed, two designs never keep the same ones: one with
+			// nothing in it gives way to the design that is already there
+			let twinOpened = -Infinity;
+			function settleName() {
+				const t = i18n[lang];
+				const client = currentClient();
+				const twin = twinOf(client);
+				if (!twin) return;
+				if (client.design?.trim() && !client.units.length && !client.alu?.length && !client.worktop) {
+					clients.list = clients.list.filter((c) => c !== client);
+					openClient(twin.id);
+					twinOpened = performance.now();
+					showNote("nameNote", t.sameOpened);
+					return;
+				}
+				numberTwin(client);
+				saveClients();
+				showClient();
+				showNote("nameNote", `${t.sameNumbered} ${client.design}`);
 			}
 
 			function newClient() {
 				// Reuse a client that is still blank instead of piling up empty ones
-				let client = clients.list.find((c) => !c.name.trim() && !c.units.length && !c.alu?.length);
+				let client = clients.list.find(isBlank);
 				if (!client) {
 					const id = Math.max(Date.now(), ...clients.list.map((c) => c.id + 1));
 					client = { id, name: "", units: [] };
@@ -3812,12 +3910,143 @@
 			function deleteClient() {
 				const t = i18n[lang];
 				const client = currentClient();
+				// the click that left the names has just opened another design: not that one
+				if (performance.now() - twinOpened < 600) return;
 				const label = el("client").selectedOptions[0].text;
-				if (!confirm(`${t.confirmDelete}\n${label}`)) return;
+				if (!confirm(`${t.confirmDelete}\n${label}`)) return settleName();
 				clients.list = clients.list.filter((c) => c !== client);
 				if (!clients.list.length)
 					clients.list.push({ id: Date.now(), name: "", units: [] });
 				openClient(clients.list[0].id);
+			}
+
+			/* ---------- Designs in a file ---------- */
+
+			const isBlank = (c) => !labelOf(c) && !c.units.length && !c.alu?.length;
+
+			// A note goes away after a moment, unless it has to be read
+			const noteTimers = {};
+			function showNote(id, text, wrong = false, stays = false) {
+				clearTimeout(noteTimers[id]);
+				if (text && !stays) noteTimers[id] = setTimeout(showNote, 5000, id, "");
+				el(id).textContent = text;
+				el(id).hidden = !text;
+				el(id).className = wrong ? "error" : "unit-note";
+			}
+			const showFileNote = (...note) => showNote("fileNote", ...note);
+
+			// Name of a file: parts joined by "__", without what a file name cannot have
+			// and the invisible marks of pasted text. The time keeps them in order.
+			function fileName(...parts) {
+				const now = new Date();
+				const two = (n) => String(n).padStart(2, "0");
+				const day = [now.getFullYear(), two(now.getMonth() + 1), two(now.getDate())].join("-");
+				const time = [now.getHours(), now.getMinutes(), now.getSeconds()].map(two).join("-");
+				const clean = (s) =>
+					s
+						.replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "")
+						.replace(/[\s_\\/:*?"<>|~%\x00-\x1f\x7f]+/g, "_")
+						.replace(/^[_.]+|[_.]+$/g, "");
+				return [...parts.map(([s, other]) => clean(s) || clean(other)), `${day}_${time}`].join("__");
+			}
+			function designFile() {
+				const t = i18n[lang];
+				const { name, design = "" } = currentClient();
+				return fileName([name, t.noClient], [design, t.noName]);
+			}
+
+			function exportDesign() {
+				const t = i18n[lang];
+				const list = [currentClient()];
+				if (isBlank(list[0])) {
+					showFileNote(t.nothingToExport, true);
+					return;
+				}
+				const file = new Blob([JSON.stringify({ app: "elmadi-3d", version: 1, list })], { type: "application/json" });
+				const link = document.createElement("a");
+				link.href = URL.createObjectURL(file);
+				link.download = `${designFile()}.json`;
+				link.click();
+				setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+				showFileNote(t.exported);
+			}
+
+			// The file may come from anywhere: only what the app itself writes is taken
+			function isDesign(c) {
+				const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+				const between = (n, min, max) => typeof n === "number" && n >= min && n <= max;
+				const isId = (n) => Number.isSafeInteger(n) && n >= 0;
+				const ids = ["id", "on", "savedAt", "copyOf"];
+				const plain = (v, key) =>
+					v === null ||
+					typeof v === "boolean" ||
+					(typeof v === "number" && (ids.includes(key) ? isId(v) : Math.abs(v) <= 5000)) ||
+					(typeof v === "string" && /^[\w#.-]{0,40}$/.test(v)) ||
+					(typeof v === "object" && Object.entries(v).every(([k, inner]) => /^\w{1,30}$/.test(k) && plain(inner, k)));
+				const different = (list) => new Set(list.map((v) => v.id)).size === list.length;
+				if (!isObject(c) || !isId(c.id) || typeof c.name !== "string" || c.name.length > 80) return false;
+				if (!Array.isArray(c.units) || !Array.isArray(c.alu ?? [])) return false;
+				const { design = "" } = c;
+				if (typeof design !== "string" || design.length > 80) return false;
+				if (!plain({ ...c, name: "", design: "" })) return false;
+				const { worktop = {}, units: list, alu = [] } = c;
+				if (!isObject(worktop) || !((worktop.shape ?? "I") in SHAPES)) return false;
+				const { material = "none" } = worktop;
+				if (material !== "none" && !(material in WORKTOPS)) return false;
+				const few = (n, max) => n === undefined || (Number.isInteger(n) && n >= 0 && n <= max);
+				const unitOk = (u) =>
+					isObject(u) &&
+					isId(u.id) &&
+					(CABINET_TYPES.includes(u.type) || Object.hasOwn(APPLIANCES, u.type)) &&
+					["w", "h", "d"].every((k) => between(u[k], 1, 500) && (!u.inner || between(u.inner[k], 1, 500))) &&
+					/^#[0-9a-f]{6}$/i.test(u.color) &&
+					["doors", "drawers", "shelves", "dividers", "qty"].every((k) => few(u[k], 20));
+				const aluOk = (a) =>
+					isObject(a) &&
+					isId(a.id) &&
+					Object.hasOwn(ALU_SIZES, a.type) &&
+					Object.hasOwn(BARS, a.bar) &&
+					Object.hasOwn(ALU_COLORS, a.color) &&
+					between(a.w, 10, 1000) &&
+					between(a.h, 10, 1000) &&
+					few(a.qty, 500) &&
+					between(a.leaves, 1, 20);
+				return list.every(unitOk) && alu.every(aluOk) && different(list) && different(alu);
+			}
+
+			// Adds the designs of a file to those here. Nothing is replaced: one that
+			// changed since comes back as a copy, one that is the same is left out.
+			async function importDesigns(file) {
+				if (!file || isEditing()) return;
+				let list;
+				try {
+					const found = JSON.parse(await file.text());
+					list = found.app === "elmadi-3d" && Array.isArray(found.list) ? found.list : [];
+				} catch {
+					list = [];
+				}
+				const t = i18n[lang];
+				if (!list.length || !list.every(isDesign)) {
+					showFileNote(t.badFile, true, true);
+					return;
+				}
+				const textOf = (c) => JSON.stringify([c.units, c.alu ?? [], c.worktop ?? {}]);
+				const fresh = [];
+				let id = Math.max(Date.now(), ...clients.list.map((c) => c.id));
+				for (const c of list) {
+					if (isBlank(c)) continue;
+					const same = [...clients.list, ...fresh].filter((d) => d.id === c.id || d.copyOf === c.id);
+					if (same.some((d) => textOf(d) === textOf(c))) continue;
+					if (same.length)
+						fresh.push({ ...c, id: ++id, copyOf: c.id, design: `${c.design?.trim() || t.noName} (${t.fromFile})`.slice(0, 80) });
+					else fresh.push(c);
+				}
+				for (const c of fresh) numberTwin(c, [...clients.list, ...fresh]);
+				if (fresh.length) {
+					clients.list = [...clients.list.filter((c) => !isBlank(c)), ...fresh];
+					openClient(fresh[0].id);
+				}
+				showFileNote(fresh.length ? `${t.imported} ${ltr(fresh.length)}` : t.nothingNew);
 			}
 
 			// Empty walls are not printed
@@ -3836,6 +4065,7 @@
 			window.addEventListener("afterprint", () => {
 				printing = false;
 				foldedForPrint.forEach((fold) => (fold.open = false));
+				showClient();
 				drawCanvas();
 			});
 
@@ -4127,7 +4357,10 @@
 			}
 
 			function toggleSizes() {
-				sizesShown = !sizesShown;
+				// everything, then without the measurements, then without the walls either
+				if (sizesShown) sizesShown = false;
+				else if (wallsShown) wallsShown = false;
+				else sizesShown = wallsShown = true;
 				saveView();
 				drawCanvas();
 			}
@@ -4147,7 +4380,7 @@
 			}
 
 			function saveView() {
-				localStorage.setItem(VIEW_KEY, JSON.stringify({ mode: mode, doorsOpen, sizesShown, folds: Object.fromEntries(folds.map((fold) => [fold.id, fold.open])) }));
+				localStorage.setItem(VIEW_KEY, JSON.stringify({ mode: mode, doorsOpen, sizesShown, wallsShown, folds: Object.fromEntries(folds.map((fold) => [fold.id, fold.open])) }));
 			}
 
 			function setMode(m) {
@@ -4275,7 +4508,7 @@
 				el("formHead").textContent = isEditing() ? t.formEdit : t.formAdd;
 				el("formSum").textContent = el(aluOpen ? "aluFormTitle" : "addTitle").textContent;
 				// Finish or cancel the edit before changing client
-				for (const id of ["client", "newClientBtn", "delClientBtn"])
+				for (const id of ["client", "newClientBtn", "delClientBtn", "importBtn"])
 					el(id).disabled = isEditing();
 			}
 
@@ -5323,6 +5556,8 @@
 			}
 			const sizesIcon = (barred) =>
 				`<path d="M2 8h20v8H2zM6 8v3M10 8v4M14 8v3M18 8v4${barred ? "M4 21L20 3" : ""}"/>`;
+			// the corner of a room, barred
+			const wallsIcon = `<path d="M12 3v11M3 6l9-3 9 3M3 19l9-5 9 5M3 6v13M21 6v13M4 22L20 1"/>`;
 			const doorsIcon = (open) =>
 				open
 					? `<path d="M3 21h18M6 21V3h12v18M6 3l8 3v15M11 12v2"/>`
@@ -5753,10 +5988,11 @@
 									block(hx - 0.8, hx + 0.8, y - 2.6 * half, y + 0.9, 3, 4),
 								];
 					};
-					// two leaves share one handle, and windows open from inside
+					// two leaves share one handle, and there is one on each side, to open
+					// it without turning the kitchen
 					if (!(a.opening === "double" && n === 1)) {
 						inner.push(...handle(tube[3], 1));
-						if (a.type === "door") outer.push(...handle(0, -1));
+						outer.push(...handle(0, -1));
 					}
 				}
 				// each block comes out further than the one before
@@ -5779,8 +6015,8 @@
 			// A door or a window in its wall. "at" and "toward" are those of the
 			// opening, from its bottom left corner as seen from inside. The leaves that
 			// open into the room are drawn with the units: see openLeaves.
-			function drawAlu3D(ctx, a, at, toward, { wrong, open, inside, clicks }) {
-				const look = { seeThrough: !clicks, clearPane: !inside };
+			function drawAlu3D(ctx, a, at, toward, { wrong, open, inside, faded }) {
+				const look = { seeThrough: faded, clearPane: !inside };
 				const leaves = Array.from({ length: a.leaves }, (_, n) => n);
 				if (toward[0] < 0) leaves.reverse();
 				const part = { alu: a, key: "leaf" };
@@ -5806,16 +6042,16 @@
 					leaves.forEach((n) => handles.push(draw(n, {})));
 					ctx.restore();
 				}
-				if (clicks) drawnFaces.push({ points: corners, alu: a });
+				// used from both sides of the wall. Through the hole, what is behind comes first
+				const hole = { points: corners, alu: a, faded };
+				if (open && !inside) drawnFaces.unshift(hole);
+				else drawnFaces.push(hole);
 				if (open && a.swing === "out")
 					for (const n of leaves) {
 						if (!inside) handles.push(draw(n, look));
-						if (clicks) drawnFaces.push({ points: leafFace(a, n, at), alu: a });
+						drawnFaces.push({ points: leafFace(a, n, at), alu: a, faded });
 					}
-				// a faded one is opened from the other side, but can be closed
-				if (clicks || open)
-					for (const points of handles) if (points) drawnFaces.push({ points, part, handle: true });
-				if (!clicks) return;
+				for (const points of handles) if (points) drawnFaces.push({ points, part, handle: true });
 				ctx.lineWidth = 3;
 				if (heldAlu?.a === a) polygon(ctx, corners, HELD_FILL, HELD_COLOR);
 				else if (wrong) polygon(ctx, corners, OVER_FILL, OVER_COLOR);
@@ -6873,8 +7109,12 @@
 			}
 
 			function drawCanvas() {
-				el("sizesBtn").hidden = ![...wallsOf(), "ceil", "top"].some(wallSize);
-				labelButton("sizesBtn", i18n[lang][sizesShown ? "hideSizes" : "showSizes"], sizesIcon(sizesShown));
+				el("sizesBtn").hidden = !hasRoom();
+				labelButton(
+					"sizesBtn",
+					i18n[lang][sizesShown ? "hideSizes" : wallsShown ? "hideWalls" : "showSizes"],
+					!sizesShown && wallsShown ? wallsIcon : sizesIcon(sizesShown),
+				);
 				showViewNote(); // first, it takes room from the drawing
 				const c = el("view");
 				// Match the canvas to its on-screen size to avoid distortion
@@ -7166,7 +7406,7 @@
 				const overAtStart = (wall) =>
 					wall === "left" || (wall === "back" && getWorktop().shape === "J");
 				// Walls, up to the ceiling
-				if (hasRoom())
+				if (hasRoom() && wallsShown)
 					walls
 						.filter((w) => w !== "room")
 						.forEach((wall) => {
@@ -7983,8 +8223,9 @@
 				mode === "3d" ? drawnFaces[openerAt(...onCanvas(clientX, clientY), reach)]?.part : undefined;
 
 			// Index of the handle there, or -1: nothing else opens or closes
+			// A faded window does not hide the handles seen through it.
 			function openerAt(x, y, reach = HANDLE_REACH.mouse) {
-				const top = topFace(x, y);
+				const top = topFace(x, y, true);
 				let found = -1;
 				drawnFaces.forEach((item, i) => {
 					if (!item.handle || i < top) return;
@@ -7996,7 +8237,7 @@
 					const near = [ax + k * ux, ay + k * uy];
 					const across = Math.abs((y - ay) * ux - (x - ax) * uy);
 					const away = Math.max(across, Math.abs(along - k));
-					if (away > reach || topFace(...near) > i) return; // too far, or hidden
+					if (away > reach || topFace(...near, true) > i) return; // too far, or hidden
 					reach = away;
 					found = i;
 				});
@@ -8031,8 +8272,9 @@
 			}
 
 			// Index of the face drawn last at a point of the canvas, or -1
-			function topFace(x, y) {
-				const inside = ({ points }) => {
+			function topFace(x, y, clear = false) {
+				const inside = ({ points, faded }) => {
+					if (clear && faded) return false;
 					let result = false;
 					points.forEach(([ax, ay], i) => {
 						const [bx, by] = points[(i + 1) % points.length];
@@ -8166,10 +8408,11 @@
 							return [[xa, 0, za], [xb, 0, zb], [xb, y1, zb], [xa, y1, za]].map((p) => project(...p));
 						};
 						ctx.lineWidth = 1;
-						polygon(ctx, stretch(a, b), inside ? "#eef2f7" : "rgba(148,163,184,0.12)", "#94a3b8");
-						if (past) polygon(ctx, stretch(end, 1), inside ? "#eef2f7" : "rgba(148,163,184,0.12)", "#94a3b8");
+						const fill = inside ? "#eef2f7" : "rgba(148,163,184,0.12)";
+						if (wallsShown) polygon(ctx, stretch(a, b), fill, "#94a3b8");
+						if (past && wallsShown) polygon(ctx, stretch(end, 1), fill, "#94a3b8");
 						const extra = atStart ? [0, share] : [end - share, end];
-						if (over) polygon(ctx, stretch(...extra), OVER_FILL, OVER_COLOR);
+						if (over && wallsShown) polygon(ctx, stretch(...extra), OVER_FILL, OVER_COLOR);
 						for (const { a, s0, s1, y0 } of openingsOn(wall)) {
 							// the corner of the left wall is at its right, seen from inside
 							const spot = spotOn({ wall, x0, x1, z0 }, { s0, s1, y0 });
@@ -8178,9 +8421,8 @@
 								wrong: aluProblems(a, boxes).length > 0,
 								open: isAluOpen(a, boxes),
 								inside,
-								// the front wall is usually seen from outside: what is in it can
-								// be held from there too
-								clicks: inside || wall === "front",
+								// the front wall is usually seen from outside: it stays clear there
+								faded: !inside && wall !== "front",
 							});
 							marks.push(() => markAlu(ctx, a, place));
 						}
@@ -8444,9 +8686,13 @@
 				return to - from - u.w > 0.5 ? [from, to - u.w] : undefined;
 			}
 
+			// Without its walls, the kitchen is shown as finished: nothing moves in it.
+			// With no walls to hide there is no button to bring them back, so it does not count.
+			const isFinal = () => !wallsShown && hasRoom();
+
 			// Unit to move at a point of the page, if it has others to pass or free room
 			function movableAt(clientX, clientY) {
-				if (isEditing()) return;
+				if (isEditing() || isFinal()) return;
 				const face = faceAt(clientX, clientY);
 				if (!face || face.worktop) return; // the kitchen turns from there
 				let u = face.unit;
@@ -8858,7 +9104,7 @@
 			}
 
 			// Doors and windows on a wall can be moved, unless they are locked
-			const slides = (alu) => !!aluWall(alu) && !alu.lock && !isEditing();
+			const slides = (alu) => !!aluWall(alu) && !alu.lock && !isEditing() && !isFinal();
 
 			viewCanvas.addEventListener("pointerdown", (e) => {
 				viewCanvas.setPointerCapture(e.pointerId);
@@ -8994,7 +9240,21 @@
 			loadSettings();
 			foldSections();
 			// Stays as it is when another client is chosen, to rename or delete them
-			el("clientFold").open = !currentClient().name.trim() && !units.length && !aluItems().length;
+			for (const id of ["clientName", "designName"]) {
+				el(id).addEventListener("focusout", (e) => {
+					// not when going to the other name, to delete it, or to another window
+					const next = e.relatedTarget?.id;
+					if (["clientName", "designName", "delClientBtn"].includes(next) || document.activeElement === e.target) return;
+					settleName();
+				});
+				el(id).addEventListener("keydown", (e) => e.key === "Enter" && settleName());
+			}
+			if (clients.list.some((c) => twinOf(c))) {
+				[...clients.list].reverse().forEach((c) => numberTwin(c));
+				saveClients();
+				showClient();
+			}
+			el("clientFold").open = !labelOf(currentClient()) && !units.length && !aluItems().length;
 			folds.forEach((fold) => (fold.open = savedView.folds?.[fold.id] ?? fold.open));
 			resetView();
 			el("doors").addEventListener("input", fillOpenings);
